@@ -66,6 +66,7 @@ namespace ParqueoIzalcoAPI.Services
                     ColorPrimario = r["ColorPrimario"]?.ToString() ?? "#3b82f6",
                     Slogan = r["Slogan"] == DBNull.Value ? null : r["Slogan"].ToString(),
                     SitioWeb = r["SitioWeb"] == DBNull.Value ? null : r["SitioWeb"].ToString(),
+                    TemaUI = r["TemaUI"]?.ToString() ?? "CLARO",
                 };
 
                 _logger.LogInformation("✓ Config sitio cargada: {Nombre}", _cache.NombreComercial);
@@ -103,13 +104,14 @@ namespace ParqueoIzalcoAPI.Services
                     new("@ColorPrimario",     req.ColorPrimario),
                     new("@Slogan",            (object?)req.Slogan            ?? DBNull.Value),
                     new("@SitioWeb",          (object?)req.SitioWeb          ?? DBNull.Value),
+                    new("@TemaUI",            (object?)req.TemaUI            ?? DBNull.Value),
                 };
 
                 var dt = await _db.ExecuteQueryAsync(
                     "EXEC IOT_sp_ActualizarConfigSitio @Id,@NombreComercial,@RazonSocial," +
                     "@NIT,@NRC,@Direccion,@Municipio,@Departamento,@Pais," +
                     "@Telefono,@Telefono2,@Email,@GiroActividad,@CodigoActividad," +
-                    "@RepresentanteLegal,@LogoUrl,@ColorPrimario,@Slogan,@SitioWeb",
+                    "@RepresentanteLegal,@LogoUrl,@ColorPrimario,@Slogan,@SitioWeb,@TemaUI",
                     p);
 
                 var exito = dt.Rows.Count > 0 && Convert.ToBoolean(dt.Rows[0]["Exitoso"]);

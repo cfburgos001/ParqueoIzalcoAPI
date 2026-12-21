@@ -127,6 +127,62 @@ namespace ParqueoIzalcoAPI.Controllers
         }
 
         /// <summary>
+        /// Paga un ticket con tarjeta recargable (el saldo debe cubrir el total)
+        /// </summary>
+        /// <param name="request">Placa, código de tarjeta (opcional en tickets TR), dispositivo</param>
+        /// <returns>Resultado con saldo restante de la tarjeta</returns>
+        [HttpPost("tarjeta-recargable")]
+        [ProducesResponseType(typeof(ApiResponse<PagarConTarjetaRecargableResponse>), 200)]
+        [ProducesResponseType(typeof(ApiResponse<PagarConTarjetaRecargableResponse>), 400)]
+        public async Task<IActionResult> PagarConTarjetaRecargable([FromBody] PagarConTarjetaRecargableRequest request)
+        {
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.Placa))
+                {
+                    return BadRequest(new ApiResponse<PagarConTarjetaRecargableResponse>
+                    {
+                        Exitoso = false,
+                        Mensaje = "La placa es requerida"
+                    });
+                }
+
+                _logger.LogInformation(
+                    "Pago con tarjeta recargable - Placa: {Placa}, Tarjeta: {Codigo}",
+                    request.Placa, request.CodigoTarjeta ?? "(usa placa)"
+                );
+
+                var resultado = await _pagoService.PagarConTarjetaRecargableAsync(request);
+
+                if (!resultado.Exitoso)
+                {
+                    return BadRequest(new ApiResponse<PagarConTarjetaRecargableResponse>
+                    {
+                        Exitoso = false,
+                        Mensaje = resultado.Mensaje,
+                        Data = resultado
+                    });
+                }
+
+                return Ok(new ApiResponse<PagarConTarjetaRecargableResponse>
+                {
+                    Exitoso = true,
+                    Mensaje = resultado.Mensaje,
+                    Data = resultado
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al pagar con tarjeta recargable");
+                return StatusCode(500, new ApiResponse<PagarConTarjetaRecargableResponse>
+                {
+                    Exitoso = false,
+                    Mensaje = $"Error: {ex.Message}"
+                });
+            }
+        }
+
+        /// <summary>
         /// Verifica el estado de pago de un vehículo por placa
         /// </summary>
         /// <param name="placa">Placa del vehículo</param>

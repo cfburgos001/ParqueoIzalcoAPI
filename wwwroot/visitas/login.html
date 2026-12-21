@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso — Sistema de Parqueo</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>Acceso — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261226"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261226">
 
     <!-- Librería de Iconos Lucide -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="/visitas/vendor/lucide.min.js?v=20261226"></script>
 
     <style>
         * {
@@ -19,11 +19,37 @@
         }
 
         :root {
-            --brand-400: #60a5fa;
+            /* Tema CLARO (default) */
+            color-scheme: light;
+            --brand-400: #2563eb;
             --brand-500: #3b82f6;
             --brand-600: #2563eb;
             --brand-700: #1d4ed8;
             --brand-900: #1e3a8a;
+            --brand-glow: rgba(59,130,246,0.18);
+            --s0: #f4f7fb;
+            --s1: #ffffff;
+            --s2: #ffffff;
+            --s3: #eef2f8;
+            --s4: #e2e9f4;
+            --bd: rgba(15,23,42,0.10);
+            --bds: rgba(15,23,42,0.05);
+            --bdb: rgba(37,99,235,0.35);
+            --text1: #0f172a;
+            --text2: #475569;
+            --text3: #64748b;
+            --danger: #ef4444;
+            --danger-t: #dc2626;
+            --r: 10px; /* Bordes más suaves */
+            --rmd: 12px;
+            --rlg: 16px;
+            --rxl: 20px;
+        }
+
+        html[data-theme="oscuro"] body,
+        html[data-theme="oscuro"] {
+            color-scheme: dark;
+            --brand-400: #60a5fa;
             --brand-glow: rgba(59,130,246,0.3);
             --s0: #080c14;
             --s1: #0d1117;
@@ -36,12 +62,7 @@
             --text1: #f1f5f9;
             --text2: #94a3b8;
             --text3: #64748b;
-            --danger: #ef4444;
             --danger-t: #f87171;
-            --r: 10px; /* Bordes más suaves */
-            --rmd: 12px;
-            --rlg: 16px;
-            --rxl: 20px;
         }
 
         html, body {
@@ -354,6 +375,56 @@
             display: flex;
         }
 
+        /* Botón tema flotante (login no carga visitas.css) */
+        .btn-tema {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 300;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            background: var(--s3);
+            border: 1px solid var(--bd);
+            border-radius: 8px;
+            color: var(--text2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 150ms ease;
+        }
+
+            .btn-tema:hover {
+                background: var(--s4);
+                color: var(--text1);
+            }
+
+            .btn-tema i,
+            .btn-tema svg {
+                width: 15px;
+                height: 15px;
+            }
+
+        .btn-eye {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text3);
+            cursor: pointer;
+            display: flex;
+            padding: 4px;
+            border-radius: 6px;
+            transition: color 150ms ease;
+        }
+
+            .btn-eye:hover {
+                color: var(--text1);
+            }
+
         .fg input {
             width: 100%;
             padding: 12px 14px 12px 42px;
@@ -443,9 +514,24 @@
             color: var(--text3);
             letter-spacing: 0.04em;
         }
+
+        /* ===== Ajustes tema claro ===== */
+        /* (default :root ya es claro; esto cubre las alfas blancas pensadas para oscuro) */
+        html:not([data-theme="oscuro"]) .feature {
+            background: var(--s2);
+            border-color: var(--bd);
+            box-shadow: 0 1px 3px rgba(15,23,42,0.05);
+        }
+        html:not([data-theme="oscuro"]) .feature:hover {
+            background: var(--s3);
+            border-color: rgba(15,23,42,0.18);
+        }
+        html:not([data-theme="oscuro"]) .bg::before {
+            background-image: radial-gradient(circle, rgba(15,23,42,0.05) 1px, transparent 1px) !important;
+        }
     </style>
 </head>
-<body>
+<body data-seccion="Acceso">
 
     <!-- Fondo -->
     <div class="bg">
@@ -528,8 +614,12 @@
                     <div class="input-wrapper">
                         <span class="input-icon"><i data-lucide="lock" style="width: 18px; height: 18px;"></i></span>
                         <input type="password" id="password"
-                               placeholder="••••••••"
+                               placeholder="••••••••" style="padding-right: 40px;"
                                autocomplete="current-password" required>
+                        <button type="button" class="btn-eye" id="btnEye" onclick="togglePassword()"
+                                aria-label="Mostrar contraseña" tabindex="-1">
+                            <i data-lucide="eye" style="width: 17px; height: 17px;"></i>
+                        </button>
                     </div>
                 </div>
 
@@ -554,7 +644,7 @@
         lucide.createIcons();
     </script>
 
-    <script src="/visitas/js/site-config.js"></script>
+    <script src="/visitas/js/site-config.js?v=20261226"></script>
     <script>
         cargarConfigSitio();
 
@@ -603,6 +693,17 @@
                 btn.disabled = false;
                 btnSpan.textContent = 'Iniciar sesión';
             }
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('password');
+            const eye = document.getElementById('btnEye');
+            const visible = input.type === 'text';
+            input.type = visible ? 'password' : 'text';
+            eye.setAttribute('aria-label', visible ? 'Mostrar contraseña' : 'Ocultar contraseña');
+            eye.innerHTML = `<i data-lucide="${visible ? 'eye' : 'eye-off'}" style="width: 17px; height: 17px;"></i>`;
+            lucide.createIcons({ root: eye });
+            input.focus();
         }
 
         document.getElementById('password').addEventListener('keypress', e => {

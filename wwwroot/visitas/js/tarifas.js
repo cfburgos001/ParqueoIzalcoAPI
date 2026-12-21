@@ -31,10 +31,7 @@ async function cargarTarifas() {
     const tbody = document.getElementById('tbodyTarifas');
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="10" class="empty-row">
-        <div style="display:flex;align-items:center;justify-content:center;gap:10px;">
-            <div class="dash-spinner"></div> Cargando tarifas…
-        </div></td></tr>`;
+    tbody.innerHTML = filasSkeleton(9, 8);
 
     try {
         const res = await fetch(API_TARIFAS);

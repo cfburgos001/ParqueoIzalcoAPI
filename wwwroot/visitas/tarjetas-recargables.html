@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tarjetas Prepago — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261227"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261227">
+    <script src="/visitas/vendor/lucide.min.js?v=20261227"></script>
+    <script src="/visitas/js/site-config.js?v=20261227"></script>
+    <script src="/visitas/js/layout.js?v=20261227"></script>
+    <script src="/visitas/js/ui.js?v=20261227"></script>
+    <style>
+        .tr-grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 420px) 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 1024px) { .tr-grid { grid-template-columns: 1fr; } }
+
+        .tr-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .tr-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-default);
+            padding-bottom: 12px;
+        }
+
+        .tr-icon {
+            width: 40px; height: 40px;
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            background: var(--info-dim);
+            color: var(--brand-400);
+        }
+        .tr-icon i { width: 20px; height: 20px; }
+
+        .tr-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0; }
+        .tr-sub { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 0; }
+
+        .tr-result {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--surface-1);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius);
+            padding: 12px;
+            font-size: 12px;
+        }
+        .tr-result.visible { display: flex; }
+
+        .tr-result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .tr-result-row label { color: var(--text-tertiary); }
+        .tr-result-row .val { font-weight: 700; color: var(--text-primary); font-family: 'Courier New', monospace; }
+
+        .tr-saldo { font-size: 15px; font-weight: 800; padding: 3px 10px; border-radius: var(--radius-full); }
+        .tr-saldo.ok { background: var(--success-dim); color: var(--success-text); }
+        .tr-saldo.cero { background: var(--warning-dim); color: var(--warning-text); }
+
+        .badge-tr { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); white-space: nowrap; }
+        .badge-vip { background: var(--warning-dim); color: var(--warning-text); }
+        .badge-normal { background: var(--info-dim); color: var(--brand-400); }
+        .badge-activo { background: var(--success-dim); color: var(--success-text); }
+        .badge-inactivo { background: var(--danger-dim); color: var(--danger-text); }
+        .badge-dentro { background: var(--info-dim); color: var(--brand-400); }
+        .badge-vencida { background: var(--danger-dim); color: var(--danger-text); }
+        .badge-recarga { background: var(--success-dim); color: var(--success-text); }
+        .badge-debito { background: var(--warning-dim); color: var(--warning-text); }
+
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .kpi-mini {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .kpi-mini .kpi-ico {
+            width: 36px; height: 36px; border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            background: var(--info-dim); color: var(--brand-400);
+        }
+        .kpi-mini .kpi-ico i { width: 18px; height: 18px; }
+        .kpi-mini .kpi-ico.green { background: var(--success-dim); color: var(--success-text); }
+        .kpi-mini .kpi-ico.amber { background: var(--warning-dim); color: var(--warning-text); }
+        .kpi-mini .kpi-num { font-size: 18px; font-weight: 800; color: var(--text-primary); line-height: 1.1; }
+        .kpi-mini .kpi-lbl { font-size: 11px; color: var(--text-tertiary); }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .modal {
+            background: var(--surface-2); border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg); padding: 24px; width: 90%;
+            max-width: 560px; max-height: 85vh; overflow-y: auto;
+        }
+        .modal h3 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); }
+        .modal .modal-sub { font-size: 12px; color: var(--text-tertiary); margin-bottom: 16px; }
+        .modal .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .modal .form-grid .full { grid-column: 1 / -1; }
+        @media (max-width: 560px) { .modal .form-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body data-page="tarjetas-recargables" data-seccion="Tarjetas Prepago">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo" id="sidebarLogoBox">
+                <i data-lucide="building-2" style="width:28px;height:28px;color:var(--brand-500);"></i>
+            </div>
+            <div class="sidebar-brand">
+                <h1 class="sidebar-title" id="sidebarTitle" data-sitio-field="nombreComercial">PARQUEO IOT</h1>
+                <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
+            </div>
+        </div>
+        <nav class="sidebar-nav"></nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <span class="user-icon"><i data-lucide="user-circle"></i></span>
+                <div class="user-info">
+                    <span class="user-name" id="sidebarUserName">Usuario</span>
+                    <span class="user-role" id="sidebarUserRole">Rol</span>
+                </div>
+            </div>
+            <button class="btn-sidebar-logout" onclick="cerrarSesion()"
+                    style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                <i data-lucide="log-out" style="width:16px;height:16px;"></i> Salir
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <header class="top-header">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()">
+                <i data-lucide="menu"></i>
+            </button>
+            <h2 class="page-title" style="display:flex;align-items:center;gap:8px;">
+                <i data-lucide="wallet"></i> Tarjetas Recargables
+            </h2>
+            <div class="header-right">
+                <div class="header-clock">
+                    <span id="fechaActual"></span>
+                    <span id="horaActual" class="hora"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- KPIs -->
+            <div class="kpi-row">
+                <div class="kpi-mini">
+                    <div class="kpi-ico"><i data-lucide="credit-card"></i></div>
+                    <div><div class="kpi-num" id="kpiActivas">—</div><div class="kpi-lbl">Tarjetas activas</div></div>
+                </div>
+                <div class="kpi-mini">
+                    <div class="kpi-ico green"><i data-lucide="wallet"></i></div>
+                    <div><div class="kpi-num" id="kpiSaldo">—</div><div class="kpi-lbl">Saldo en circulación</div></div>
+                </div>
+                <div class="kpi-mini">
+                    <div class="kpi-ico green"><i data-lucide="arrow-down-circle"></i></div>
+                    <div><div class="kpi-num" id="kpiRecargas">—</div><div class="kpi-lbl">Recargas hoy</div></div>
+                </div>
+                <div class="kpi-mini">
+                    <div class="kpi-ico amber"><i data-lucide="arrow-up-circle"></i></div>
+                    <div><div class="kpi-num" id="kpiDebitos">—</div><div class="kpi-lbl">Débitos hoy</div></div>
+                </div>
+            </div>
+
+            <div class="tr-grid">
+
+                <!-- ═══ COLUMNA IZQUIERDA ═══ -->
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <!-- Card: consultar tarjeta -->
+                    <div class="tr-card">
+                        <div class="tr-card-header">
+                            <div class="tr-icon"><i data-lucide="scan-line"></i></div>
+                            <div>
+                                <p class="tr-title">Consultar tarjeta</p>
+                                <p class="tr-sub">Saldo, vigencia y estado — como en la estación de pago</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="inputCodigo">Código de tarjeta</label>
+                            <input type="text" id="inputCodigo" autocomplete="off" placeholder="Ej: TR-0001"
+                                   onkeydown="if(event.key==='Enter') consultarSaldo()">
+                        </div>
+
+                        <button class="btn btn-primary" id="btnConsultar" onclick="consultarSaldo()"
+                                style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                            <i data-lucide="search" style="width:16px;height:16px;"></i> Consultar saldo
+                        </button>
+
+                        <div class="tr-result" id="resultTarjeta">
+                            <div class="tr-result-row"><label>Titular</label><span class="val" id="res-titular">—</span></div>
+                            <div class="tr-result-row"><label>Nivel</label><span class="val" id="res-nivel">—</span></div>
+                            <div class="tr-result-row"><label>Vence</label><span class="val" id="res-vence">—</span></div>
+                            <div class="tr-result-row"><label>Estado</label><span class="val" id="res-estado">—</span></div>
+                            <div class="tr-result-row"><label>Saldo</label><span class="val tr-saldo ok" id="res-saldo">—</span></div>
+                        </div>
+
+                        <button class="btn btn-success" id="btnIrRecargar" onclick="abrirModalRecarga(document.getElementById('inputCodigo').value.trim().toUpperCase())"
+                                style="display:none;align-items:center;justify-content:center;gap:8px;">
+                            <i data-lucide="plus-circle" style="width:16px;height:16px;"></i> Recargar esta tarjeta
+                        </button>
+                    </div>
+
+                    <!-- Card: nueva tarjeta -->
+                    <div class="tr-card">
+                        <div class="tr-card-header">
+                            <div class="tr-icon"><i data-lucide="plus-circle"></i></div>
+                            <div>
+                                <p class="tr-title">Nueva tarjeta recargable</p>
+                                <p class="tr-sub">Datos del cliente obligatorios — saldo inicial opcional</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="nCodigo">Código de tarjeta *</label>
+                            <input type="text" id="nCodigo" autocomplete="off" placeholder="Ej: TR-0001" maxlength="20" style="text-transform:uppercase;">
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="nTitular">Nombre del titular *</label>
+                            <input type="text" id="nTitular" autocomplete="off" placeholder="Nombre completo" maxlength="100">
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div class="form-group" style="margin:0;">
+                                <label for="nIdentificacion">Identificación *</label>
+                                <input type="text" id="nIdentificacion" autocomplete="off" placeholder="DUI / NIT" maxlength="30">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="nTelefono">Teléfono *</label>
+                                <input type="text" id="nTelefono" autocomplete="off" placeholder="7777-0000" maxlength="20">
+                            </div>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div class="form-group" style="margin:0;">
+                                <label for="nNivel">Nivel *</label>
+                                <select id="nNivel"></select>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="nVencimiento">Vencimiento *</label>
+                                <input type="date" id="nVencimiento">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="nCuenta">Empresa / cuenta (opcional)</label>
+                            <select id="nCuenta"><option value="">— Individual —</option></select>
+                        </div>
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div class="form-group" style="margin:0;">
+                                <label for="nSaldo">Saldo inicial ($)</label>
+                                <input type="number" id="nSaldo" min="0" step="0.01" value="0">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="nMetodo">Método de pago</label>
+                                <select id="nMetodo">
+                                    <option value="1">Efectivo</option>
+                                    <option value="2">Tarjeta</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="nObs">Observación (opcional)</label>
+                            <input type="text" id="nObs" autocomplete="off" placeholder="Ej: Flota repartidores" maxlength="200">
+                        </div>
+
+                        <button class="btn btn-primary" id="btnCrear" onclick="crearTarjeta()"
+                                style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                            <i data-lucide="save" style="width:16px;height:16px;"></i> Crear tarjeta
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ═══ COLUMNA DERECHA ═══ -->
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <!-- Card: tabla de tarjetas -->
+                    <div class="tr-card">
+                        <div class="tr-card-header">
+                            <div class="tr-icon"><i data-lucide="list"></i></div>
+                            <div>
+                                <p class="tr-title">Tarjetas registradas</p>
+                                <p class="tr-sub" id="contadorTarjetas">—</p>
+                            </div>
+                            <input type="text" id="inputBuscar" autocomplete="off" placeholder="Buscar…"
+                                   style="margin-left:auto; width:160px;" oninput="filtrarTabla()">
+                            <button class="btn btn-sm btn-secondary" onclick="cargarTarjetas()"
+                                    style="display:flex;align-items:center;gap:4px;">
+                                <i data-lucide="refresh-cw" style="width:14px;"></i>
+                            </button>
+                        </div>
+
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Titular</th>
+                                        <th>Nivel</th>
+                                        <th>Saldo</th>
+                                        <th>Vence</th>
+                                        <th>Estado</th>
+                                        <th style="width:150px;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyTarjetas">
+                                    <tr class="skel-row"><td colspan="7"><div class="skel-bar" style="height:64px"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Card: movimientos recientes -->
+                    <div class="tr-card">
+                        <div class="tr-card-header">
+                            <div class="tr-icon"><i data-lucide="history"></i></div>
+                            <div>
+                                <p class="tr-title">Movimientos recientes</p>
+                                <p class="tr-sub" id="subMovimientos">Últimos movimientos de todas las tarjetas</p>
+                            </div>
+                            <button class="btn btn-sm btn-secondary" id="btnLimpiarFiltroMov" onclick="limpiarFiltroMovimientos()"
+                                    style="display:none;margin-left:auto;align-items:center;gap:4px;">
+                                <i data-lucide="x" style="width:14px;"></i> Todas
+                            </button>
+                            <button class="btn btn-sm btn-secondary" onclick="cargarMovimientos()"
+                                    style="display:flex;align-items:center;gap:4px;">
+                                <i data-lucide="refresh-cw" style="width:14px;"></i>
+                            </button>
+                        </div>
+
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Tarjeta</th>
+                                        <th>Tipo</th>
+                                        <th>Monto</th>
+                                        <th>Método</th>
+                                        <th>Saldo</th>
+                                        <th>Ticket</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyMovimientos">
+                                    <tr class="skel-row"><td colspan="7"><div class="skel-bar" style="height:64px"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- MODAL RECARGAR -->
+    <div class="modal-overlay" id="modalRecarga" style="display:none;">
+        <div class="modal" style="max-width:400px;">
+            <h3>Recargar tarjeta</h3>
+            <p class="modal-sub">El monto se suma al saldo — queda en el ledger de la tarjeta</p>
+            <div class="form-group">
+                <label>Tarjeta</label>
+                <input type="text" id="rCodigo" readonly style="font-family:'Courier New',monospace; background:var(--surface-1);">
+            </div>
+            <div class="form-group">
+                <label for="rMonto">Monto a recargar ($) *</label>
+                <input type="number" id="rMonto" min="0.01" step="0.01" placeholder="0.00">
+            </div>
+            <div class="form-group">
+                <label for="rMetodo">Método de pago *</label>
+                <select id="rMetodo">
+                    <option value="1">Efectivo</option>
+                    <option value="2">Tarjeta</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:8px;">
+                <button class="btn btn-secondary" onclick="cerrarModal('modalRecarga')" style="flex:1;">Cancelar</button>
+                <button class="btn btn-success" id="btnRecargar" onclick="ejecutarRecarga()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">
+                    <i data-lucide="plus-circle" style="width:16px;"></i> Recargar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EDITAR -->
+    <div class="modal-overlay" id="modalEditar" style="display:none;">
+        <div class="modal">
+            <h3>Editar tarjeta</h3>
+            <p class="modal-sub">Código: <strong id="eCodigoTxt" style="font-family:'Courier New',monospace;"></strong></p>
+            <input type="hidden" id="eId">
+            <div class="form-grid">
+                <div class="form-group full" style="margin:0;">
+                    <label for="eTitular">Nombre del titular *</label>
+                    <input type="text" id="eTitular" autocomplete="off" maxlength="100">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label for="eIdentificacion">Identificación *</label>
+                    <input type="text" id="eIdentificacion" autocomplete="off" maxlength="30">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label for="eTelefono">Teléfono *</label>
+                    <input type="text" id="eTelefono" autocomplete="off" maxlength="20">
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label for="eNivel">Nivel *</label>
+                    <select id="eNivel"></select>
+                </div>
+                <div class="form-group" style="margin:0;">
+                    <label for="eVencimiento">Vencimiento *</label>
+                    <input type="date" id="eVencimiento">
+                </div>
+                <div class="form-group full" style="margin:0;">
+                    <label for="eCuenta">Empresa / cuenta</label>
+                    <select id="eCuenta"><option value="">— Individual —</option></select>
+                </div>
+                <div class="form-group full" style="margin:0;">
+                    <label for="eObs">Observación</label>
+                    <input type="text" id="eObs" autocomplete="off" maxlength="200">
+                </div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:16px;">
+                <button class="btn btn-secondary" onclick="cerrarModal('modalEditar')" style="flex:1;">Cancelar</button>
+                <button class="btn btn-primary" id="btnGuardarEdicion" onclick="guardarEdicion()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">
+                    <i data-lucide="save" style="width:16px;"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CERRAR SESIÓN -->
+    <div class="modal-overlay" id="modalCerrarSesion" style="display:none;">
+        <div class="modal" style="max-width: 400px; text-align: center; padding: 30px;">
+            <div style="background: rgba(239,68,68,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="log-out" style="color: #ef4444; width: 30px; height: 30px;"></i>
+            </div>
+            <h3 style="margin-bottom: 10px; font-size: 20px;">¿Desea cerrar su sesión?</h3>
+            <p style="color: var(--text-tertiary); margin-bottom: 24px; font-size: 14px;">Tendrá que volver a ingresar sus credenciales para acceder al panel de control.</p>
+            <div style="justify-content: center; gap: 12px; display: flex;">
+                <button class="btn btn-secondary" onclick="document.getElementById('modalCerrarSesion').style.display='none'" style="flex:1;">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmarCerrarSesion()" style="flex:1;">Sí, salir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════
+        // ESTADO
+        // ═══════════════════════════════════════════════════
+        const API = '/api/tarjetasrecargables';
+        const API_CUENTAS = '/api/tarjetas/cuentas';
+        let operador = null;
+        let tarjetas = [];
+        let niveles = [];
+        let cuentas = [];
+        let filtroMovCodigo = null;
+
+        // ═══════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════
+        document.addEventListener('DOMContentLoaded', () => {
+            operador = inicializarLayout();
+            if (!operador) return;
+
+            cargarConfigSitio();
+            actualizarReloj();
+            setInterval(actualizarReloj, 1000);
+            cargarNiveles();
+            cargarCuentas();
+            cargarTarjetas();
+            cargarMovimientos();
+            lucide.createIcons();
+        });
+
+        function actualizarReloj() {
+            const now = new Date();
+            document.getElementById('fechaActual').textContent =
+                now.toLocaleDateString('es-GT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('horaActual').textContent =
+                now.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        const fmt$ = n => '$' + Number(n).toFixed(2);
+        const fmtFecha = f => f ? new Date(f).toLocaleDateString('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+        const fmtFechaHora = f => f ? new Date(f).toLocaleString('es-GT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+
+        // ═══════════════════════════════════════════════════
+        // CATÁLOGOS
+        // ═══════════════════════════════════════════════════
+        async function cargarNiveles() {
+            try {
+                const res = await fetch(`${API}/niveles`);
+                const data = await res.json();
+                niveles = data.data || [];
+                const opts = niveles.map(n => `<option value="${n.id}">${n.nombre}</option>`).join('');
+                document.getElementById('nNivel').innerHTML = opts;
+                document.getElementById('eNivel').innerHTML = opts;
+            } catch { /* select vacío, la creación validará */ }
+        }
+
+        async function cargarCuentas() {
+            try {
+                const res = await fetch(API_CUENTAS);
+                const data = await res.json();
+                cuentas = data.data || [];
+                const opts = '<option value="">— Individual —</option>' +
+                    cuentas.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+                document.getElementById('nCuenta').innerHTML = opts;
+                document.getElementById('eCuenta').innerHTML = opts;
+            } catch { /* sin empresas, queda Individual */ }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // TARJETAS
+        // ═══════════════════════════════════════════════════
+        async function cargarTarjetas() {
+            const tbody = document.getElementById('tbodyTarjetas');
+            tbody.innerHTML = filasSkeleton(7);
+            try {
+                const res = await fetch(API);
+                const data = await res.json();
+                if (!data.exitoso) {
+                    tbody.innerHTML = filaVacia(7, 'alert-circle', 'No se pudo cargar', data.mensaje);
+                    refrescarIconos(tbody);
+                    return;
+                }
+                tarjetas = data.data || [];
+                renderTabla();
+                renderKpis();
+            } catch {
+                tbody.innerHTML = filaVacia(7, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa e intenta de nuevo');
+                refrescarIconos(tbody);
+            }
+        }
+
+        function filtrarTabla() { renderTabla(); }
+
+        function renderTabla() {
+            const tbody = document.getElementById('tbodyTarjetas');
+            const q = document.getElementById('inputBuscar').value.trim().toUpperCase();
+            const lista = q ? tarjetas.filter(t =>
+                t.codigoTarjeta.includes(q) || (t.nombreTitular || '').toUpperCase().includes(q)) : tarjetas;
+
+            document.getElementById('contadorTarjetas').textContent =
+                `${lista.length} de ${tarjetas.length} tarjetas`;
+
+            if (lista.length === 0) {
+                tbody.innerHTML = tarjetas.length === 0
+                    ? filaVacia(7, 'wallet', 'Sin tarjetas registradas', 'Crea la primera con «Nueva tarjeta»')
+                    : filaVacia(7, 'search-x', 'Sin coincidencias', 'Ajusta la búsqueda o limpia el texto');
+                refrescarIconos(tbody);
+                return;
+            }
+
+            tbody.innerHTML = lista.map(t => {
+                const vencida = new Date(t.fechaVencimiento) < new Date(new Date().toDateString());
+                const estadoBadge = !t.activa ? '<span class="badge-tr badge-inactivo">Inactiva</span>'
+                    : vencida ? '<span class="badge-tr badge-vencida">Vencida</span>'
+                    : t.dentroAhora ? '<span class="badge-tr badge-dentro">Dentro</span>'
+                    : '<span class="badge-tr badge-activo">Activa</span>';
+                return `
+                <tr>
+                    <td><strong style="font-family:'Courier New',monospace;">${t.codigoTarjeta}</strong></td>
+                    <td>${t.nombreTitular}${t.nombreCuenta ? `<br><small style="color:var(--text-tertiary);">${t.nombreCuenta}</small>` : ''}</td>
+                    <td><span class="badge-tr ${t.nivel === 'VIP' ? 'badge-vip' : 'badge-normal'}">${t.nivel}</span></td>
+                    <td style="font-weight:700; font-family:'Courier New',monospace;">${fmt$(t.saldo)}</td>
+                    <td>${fmtFecha(t.fechaVencimiento)}</td>
+                    <td>${estadoBadge}</td>
+                    <td>
+                        <button class="btn-table" title="Recargar" onclick="abrirModalRecarga('${t.codigoTarjeta}')">
+                            <i data-lucide="plus-circle" style="width:14px;"></i>
+                        </button>
+                        <button class="btn-table" title="Editar" onclick="abrirModalEditar(${t.id})">
+                            <i data-lucide="pencil" style="width:14px;"></i>
+                        </button>
+                        <button class="btn-table" title="Movimientos" onclick="verMovimientos('${t.codigoTarjeta}')">
+                            <i data-lucide="history" style="width:14px;"></i>
+                        </button>
+                        <button class="btn-table" title="${t.activa ? 'Desactivar' : 'Activar'}" onclick="toggleTarjeta(${t.id}, ${!t.activa})">
+                            <i data-lucide="${t.activa ? 'eye-off' : 'eye'}" style="width:14px;"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderKpis() {
+            const activas = tarjetas.filter(t => t.activa).length;
+            const saldo = tarjetas.reduce((s, t) => s + (t.activa ? Number(t.saldo) : 0), 0);
+            document.getElementById('kpiActivas').textContent = activas;
+            document.getElementById('kpiSaldo').textContent = fmt$(saldo);
+        }
+
+        // ═══════════════════════════════════════════════════
+        // CONSULTAR SALDO
+        // ═══════════════════════════════════════════════════
+        async function consultarSaldo() {
+            const codigo = document.getElementById('inputCodigo').value.trim().toUpperCase();
+            if (!codigo) { toast('Ingresa el código de la tarjeta', 'warning'); return; }
+
+            const box = document.getElementById('resultTarjeta');
+            try {
+                const res = await fetch(`${API}/saldo/${encodeURIComponent(codigo)}`);
+                const data = await res.json();
+                if (!data.exitoso) {
+                    box.classList.remove('visible');
+                    document.getElementById('btnIrRecargar').style.display = 'none';
+                    toast(data.mensaje || 'Tarjeta no encontrada', 'error');
+                    return;
+                }
+                const t = data.data;
+                document.getElementById('res-titular').textContent = t.nombreTitular || '—';
+                document.getElementById('res-nivel').textContent = t.nivel || '—';
+                document.getElementById('res-vence').textContent = fmtFecha(t.fechaVencimiento);
+                document.getElementById('res-estado').textContent =
+                    !t.activa ? 'INACTIVA' : t.vencida ? 'VENCIDA' : t.dentroAhora ? 'DENTRO del parqueo' : 'Activa';
+                const elSaldo = document.getElementById('res-saldo');
+                elSaldo.textContent = fmt$(t.saldo ?? 0);
+                elSaldo.className = 'val tr-saldo ' + (Number(t.saldo) > 0 ? 'ok' : 'cero');
+                box.classList.add('visible');
+                document.getElementById('btnIrRecargar').style.display =
+                    (t.activa && !t.vencida) ? 'flex' : 'none';
+            } catch { toast('Error de conexión', 'error'); }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // CREAR
+        // ═══════════════════════════════════════════════════
+        async function crearTarjeta() {
+            const codigo = document.getElementById('nCodigo').value.trim().toUpperCase();
+            const titular = document.getElementById('nTitular').value.trim();
+            const identificacion = document.getElementById('nIdentificacion').value.trim();
+            const telefono = document.getElementById('nTelefono').value.trim();
+            const vencimiento = document.getElementById('nVencimiento').value;
+            const saldo = parseFloat(document.getElementById('nSaldo').value) || 0;
+
+            if (!codigo) { toast('El código de tarjeta es obligatorio', 'warning'); return; }
+            if (!titular) { toast('El nombre del titular es obligatorio', 'warning'); return; }
+            if (!identificacion) { toast('La identificación es obligatoria', 'warning'); return; }
+            if (!telefono) { toast('El teléfono es obligatorio', 'warning'); return; }
+            if (!vencimiento) { toast('La fecha de vencimiento es obligatoria', 'warning'); return; }
+
+            const btn = document.getElementById('btnCrear');
+            btn.disabled = true;
+            try {
+                const res = await fetch(API, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        codigoTarjeta: codigo,
+                        nombreTitular: titular,
+                        identificacionTitular: identificacion,
+                        telefonoTitular: telefono,
+                        idNivel: parseInt(document.getElementById('nNivel').value),
+                        fechaVencimiento: vencimiento,
+                        idCuenta: document.getElementById('nCuenta').value ? parseInt(document.getElementById('nCuenta').value) : null,
+                        saldoInicial: saldo,
+                        metodoPago: parseInt(document.getElementById('nMetodo').value),
+                        idOperador: operador?.idOperador || null,
+                        idDispositivo: 'WEB',
+                        observacion: document.getElementById('nObs').value.trim() || null
+                    })
+                });
+                const data = await res.json();
+                if (data.exitoso) {
+                    toast(`Tarjeta ${codigo} creada — saldo ${fmt$(data.data?.saldo ?? saldo)}`, 'success');
+                    ['nCodigo','nTitular','nIdentificacion','nTelefono','nObs'].forEach(id => document.getElementById(id).value = '');
+                    document.getElementById('nSaldo').value = '0';
+                    cargarTarjetas();
+                    cargarMovimientos();
+                } else {
+                    toast(data.mensaje || 'No se pudo crear', 'error');
+                }
+            } catch { toast('Error de conexión', 'error'); }
+            finally { btn.disabled = false; }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // RECARGAR
+        // ═══════════════════════════════════════════════════
+        function abrirModalRecarga(codigo) {
+            if (!codigo) { toast('Primero consulta una tarjeta', 'warning'); return; }
+            document.getElementById('rCodigo').value = codigo;
+            document.getElementById('rMonto').value = '';
+            document.getElementById('modalRecarga').style.display = 'flex';
+            setTimeout(() => document.getElementById('rMonto').focus(), 50);
+        }
+
+        async function ejecutarRecarga() {
+            const codigo = document.getElementById('rCodigo').value;
+            const monto = parseFloat(document.getElementById('rMonto').value);
+            if (!monto || monto <= 0) { toast('Ingresa un monto válido', 'warning'); return; }
+
+            const btn = document.getElementById('btnRecargar');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API}/recargar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        codigoTarjeta: codigo,
+                        monto: monto,
+                        metodoPago: parseInt(document.getElementById('rMetodo').value),
+                        idOperador: operador?.idOperador || null,
+                        idDispositivo: 'WEB'
+                    })
+                });
+                const data = await res.json();
+                if (data.exitoso) {
+                    toast(data.mensaje, 'success');
+                    cerrarModal('modalRecarga');
+                    cargarTarjetas();
+                    cargarMovimientos();
+                    if (document.getElementById('inputCodigo').value.trim().toUpperCase() === codigo) consultarSaldo();
+                } else {
+                    toast(data.mensaje || 'No se pudo recargar', 'error');
+                }
+            } catch { toast('Error de conexión', 'error'); }
+            finally { btn.disabled = false; }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // EDITAR / ESTADO
+        // ═══════════════════════════════════════════════════
+        function abrirModalEditar(id) {
+            const t = tarjetas.find(x => x.id === id);
+            if (!t) return;
+            document.getElementById('eId').value = t.id;
+            document.getElementById('eCodigoTxt').textContent = t.codigoTarjeta;
+            document.getElementById('eTitular').value = t.nombreTitular || '';
+            document.getElementById('eIdentificacion').value = t.identificacionTitular || '';
+            document.getElementById('eTelefono').value = t.telefonoTitular || '';
+            document.getElementById('eNivel').value = t.idNivel;
+            document.getElementById('eVencimiento').value = (t.fechaVencimiento || '').substring(0, 10);
+            document.getElementById('eCuenta').value = t.idCuenta || '';
+            document.getElementById('eObs').value = t.observacion || '';
+            document.getElementById('modalEditar').style.display = 'flex';
+        }
+
+        async function guardarEdicion() {
+            const id = parseInt(document.getElementById('eId').value);
+            const titular = document.getElementById('eTitular').value.trim();
+            const identificacion = document.getElementById('eIdentificacion').value.trim();
+            const telefono = document.getElementById('eTelefono').value.trim();
+            const vencimiento = document.getElementById('eVencimiento').value;
+            if (!titular || !identificacion || !telefono || !vencimiento) {
+                toast('Titular, identificación, teléfono y vencimiento son obligatorios', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btnGuardarEdicion');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: id,
+                        nombreTitular: titular,
+                        identificacionTitular: identificacion,
+                        telefonoTitular: telefono,
+                        idNivel: parseInt(document.getElementById('eNivel').value),
+                        fechaVencimiento: vencimiento,
+                        idCuenta: document.getElementById('eCuenta').value ? parseInt(document.getElementById('eCuenta').value) : null,
+                        observacion: document.getElementById('eObs').value.trim() || null,
+                        idOperador: operador?.idOperador || null
+                    })
+                });
+                const data = await res.json();
+                if (data.exitoso) {
+                    toast('Tarjeta actualizada', 'success');
+                    cerrarModal('modalEditar');
+                    cargarTarjetas();
+                } else {
+                    toast(data.mensaje || 'No se pudo actualizar', 'error');
+                }
+            } catch { toast('Error de conexión', 'error'); }
+            finally { btn.disabled = false; }
+        }
+
+        async function toggleTarjeta(id, activar) {
+            try {
+                const res = await fetch(`${API}/${id}/estado`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, activa: activar })
+                });
+                const data = await res.json();
+                if (data.exitoso) {
+                    toast(activar ? 'Tarjeta activada' : 'Tarjeta desactivada', 'success');
+                    cargarTarjetas();
+                } else {
+                    toast(data.mensaje || 'No se pudo cambiar el estado', 'error');
+                }
+            } catch { toast('Error de conexión', 'error'); }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // MOVIMIENTOS
+        // ═══════════════════════════════════════════════════
+        function verMovimientos(codigo) {
+            filtroMovCodigo = codigo;
+            document.getElementById('subMovimientos').textContent = `Movimientos de ${codigo}`;
+            document.getElementById('btnLimpiarFiltroMov').style.display = 'flex';
+            cargarMovimientos();
+        }
+
+        function limpiarFiltroMovimientos() {
+            filtroMovCodigo = null;
+            document.getElementById('subMovimientos').textContent = 'Últimos movimientos de todas las tarjetas';
+            document.getElementById('btnLimpiarFiltroMov').style.display = 'none';
+            cargarMovimientos();
+        }
+
+        async function cargarMovimientos() {
+            const tbody = document.getElementById('tbodyMovimientos');
+            tbody.innerHTML = filasSkeleton(7);
+            try {
+                const url = filtroMovCodigo
+                    ? `${API}/movimientos?codigoTarjeta=${encodeURIComponent(filtroMovCodigo)}&top=100`
+                    : `${API}/movimientos?top=500`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (!data.exitoso) {
+                    tbody.innerHTML = filaVacia(7, 'alert-circle', 'No se pudo cargar', data.mensaje);
+                    refrescarIconos(tbody);
+                    return;
+                }
+                const movs = data.data || [];
+                renderKpisMovimientos(movs);
+                if (movs.length === 0) {
+                    tbody.innerHTML = filaVacia(7, 'receipt', 'Sin movimientos',
+                        filtroMovCodigo ? 'Esta tarjeta aún no tiene movimientos' : 'Aún no hay recargas ni débitos registrados');
+                    refrescarIconos(tbody);
+                    return;
+                }
+                tbody.innerHTML = movs.map(m => `
+                    <tr>
+                        <td style="white-space:nowrap;">${fmtFechaHora(m.fecha)}</td>
+                        <td><strong style="font-family:'Courier New',monospace;">${m.codigoTarjeta}</strong></td>
+                        <td><span class="badge-tr ${m.tipoMovimiento === 'RECARGA' ? 'badge-recarga' : 'badge-debito'}">${m.tipoMovimiento}</span></td>
+                        <td style="font-weight:700;">${m.tipoMovimiento === 'RECARGA' ? '+' : '−'}${fmt$(m.monto)}</td>
+                        <td>${m.metodoPagoNombre || '—'}</td>
+                        <td style="font-family:'Courier New',monospace;">${fmt$(m.saldoAnterior)} → ${fmt$(m.saldoNuevo)}</td>
+                        <td>${m.placaTicket || '—'}</td>
+                    </tr>`).join('');
+                if (window.lucide) lucide.createIcons();
+            } catch {
+                tbody.innerHTML = filaVacia(7, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa e intenta de nuevo');
+                refrescarIconos(tbody);
+            }
+        }
+
+        function renderKpisMovimientos(movs) {
+            if (filtroMovCodigo) return;   // KPIs de hoy solo en vista global
+            const hoy = new Date().toDateString();
+            const deHoy = movs.filter(m => new Date(m.fecha).toDateString() === hoy);
+            const recargas = deHoy.filter(m => m.tipoMovimiento === 'RECARGA').reduce((s, m) => s + Number(m.monto), 0);
+            const debitos = deHoy.filter(m => m.tipoMovimiento === 'DEBITO').reduce((s, m) => s + Number(m.monto), 0);
+            document.getElementById('kpiRecargas').textContent = fmt$(recargas);
+            document.getElementById('kpiDebitos').textContent = fmt$(debitos);
+        }
+    </script>
+</body>
+</html>

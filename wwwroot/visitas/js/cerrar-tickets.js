@@ -13,8 +13,7 @@ async function cargarTicketsAntiguos() {
     const conteo = document.getElementById('ctConteo');
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="10" class="empty-row"><i data-lucide="loader" style="width:16px; animation: spin 2s linear infinite;"></i> Cargando…</td></tr>`;
-    if (window.lucide) lucide.createIcons({ root: tbody });
+    tbody.innerHTML = filasSkeleton(10, 6);
 
     ticketsSeleccionados = [];
     actualizarBotonMasivo();

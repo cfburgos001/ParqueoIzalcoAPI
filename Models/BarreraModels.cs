@@ -111,6 +111,24 @@
         public string EstadoCobro { get; set; } = string.Empty;
         public DateTime? FechaPago { get; set; }
 
+        // Descuento aplicado al ticket ('0' = sin descuento)
+        public string? Descuento { get; set; }
+        public string? TipoDescuento { get; set; }
+        public decimal? ValorDescuento { get; set; }
+        public decimal? MontoSinDescuento { get; set; }
+
+        // Tarjeta recargable (NULL en tickets normales; solo strRateKey='TR')
+        // Saldo disponible de la tarjeta
+        public decimal? SaldoTarjeta { get; set; }
+        // Parte del total que se debita del saldo
+        public decimal? MontoDebitar { get; set; }
+        // Parte del total que pasa por caja (= MontoAPagar para TR)
+        public decimal? MontoEnCaja { get; set; }
+        // 1 si el saldo cubre el total del ticket
+        public bool? FondosSuficientes { get; set; }
+        // Mensaje para la estación ("SALDO INSUFICIENTE — recargue…")
+        public string? MensajeTarjeta { get; set; }
+
         // Información formateada para mostrar
         public string TiempoFormateado { get; set; } = string.Empty;
     }
@@ -157,6 +175,52 @@
         public decimal? MontoRegistrado { get; set; }
         public DateTime? FechaPago { get; set; }
         public int? IdPayDevice { get; set; }
+
+        // Solo tickets 'TR': cuánto salió del saldo de la tarjeta
+        public decimal? MontoDebitoTarjeta { get; set; }
+        public decimal? SaldoRestanteTarjeta { get; set; }
+    }
+
+    /// <summary>
+    /// Request para pagar CUALQUIER ticket con tarjeta recargable
+    /// (saldo debe cubrir el total — OperationType queda en 4).
+    /// Para tickets 'TR' el CodigoTarjeta puede omitirse (usa la placa).
+    /// </summary>
+    public class PagarConTarjetaRecargableRequest
+    {
+        /// <summary>
+        /// Placa del ticket a pagar
+        /// </summary>
+        public string Placa { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Código de la tarjeta recargable. NULL si el ticket es 'TR'
+        /// (se usa la placa, que es el código de la tarjeta)
+        /// </summary>
+        public string? CodigoTarjeta { get; set; }
+
+        /// <summary>
+        /// ID del dispositivo de pago
+        /// </summary>
+        public int? IdPayDevice { get; set; }
+
+        /// <summary>
+        /// Operador que realiza el cobro
+        /// </summary>
+        public int? IdOperador { get; set; }
+    }
+
+    /// <summary>
+    /// Response del pago con tarjeta recargable
+    /// </summary>
+    public class PagarConTarjetaRecargableResponse
+    {
+        public bool Exitoso { get; set; }
+        public string Mensaje { get; set; } = string.Empty;
+        public int? IdVehiculo { get; set; }
+        public decimal? MontoCobrado { get; set; }
+        public decimal? SaldoRestante { get; set; }
+        public DateTime? FechaPago { get; set; }
     }
 
     /// <summary>

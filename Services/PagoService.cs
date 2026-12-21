@@ -8,6 +8,7 @@ namespace ParqueoIzalcoAPI.Services
     {
         Task<ConsultaPagoResponse> ConsultarPorPlacaAsync(string placa, string idDispositivo = "PS_05");
         Task<RegistrarPagoResponse> RegistrarPagoAsync(RegistrarPagoRequest request);
+        Task<PagarConTarjetaRecargableResponse> PagarConTarjetaRecargableAsync(PagarConTarjetaRecargableRequest request);
         Task<VerificarPagoResponse> VerificarPagoPorPlacaAsync(string placa);
         Task<ReingresoGraciaResponse> EjecutarReingresoGraciaAsync(string placa, string idDispositivoSalida);
         Task<AperturaCierreResponse> RegistrarAperturaCierreAsync(AperturaCierreRequest request);
@@ -188,6 +189,19 @@ namespace ParqueoIzalcoAPI.Services
                 var precioMinimo = Convert.ToDecimal(rowCalculo["PrecioMinimo"]);
                 var estadoCobro = rowCalculo["EstadoCobro"]?.ToString() ?? "";
 
+                // Descuento del ticket (columnas aditivas del SP; '0' = sin descuento)
+                var descuento = rowCalculo["Descuento"]?.ToString() ?? "0";
+                var tipoDescuento = rowCalculo["TipoDescuento"]?.ToString();
+                var valorDescuento = rowCalculo["ValorDescuento"] != DBNull.Value ? Convert.ToDecimal(rowCalculo["ValorDescuento"]) : (decimal?)null;
+                var montoSinDescuento = rowCalculo["MontoSinDescuento"] != DBNull.Value ? Convert.ToDecimal(rowCalculo["MontoSinDescuento"]) : (decimal?)null;
+
+                // Tarjeta recargable (columnas aditivas; NULL si el ticket no es 'TR')
+                var saldoTarjeta = rowCalculo["SaldoTarjeta"] != DBNull.Value ? Convert.ToDecimal(rowCalculo["SaldoTarjeta"]) : (decimal?)null;
+                var montoDebitar = rowCalculo["MontoDebitar"] != DBNull.Value ? Convert.ToDecimal(rowCalculo["MontoDebitar"]) : (decimal?)null;
+                var montoEnCaja = rowCalculo["MontoEnCaja"] != DBNull.Value ? Convert.ToDecimal(rowCalculo["MontoEnCaja"]) : (decimal?)null;
+                var fondosSuficientes = rowCalculo["FondosSuficientes"] != DBNull.Value ? Convert.ToBoolean(rowCalculo["FondosSuficientes"]) : (bool?)null;
+                var mensajeTarjeta = rowCalculo["MensajeTarjeta"]?.ToString();
+
                 // 3. Formatear tiempo para mostrar
                 var horas = tiempoTotalMinutos / 60;
                 var minutos = tiempoTotalMinutos % 60;
@@ -225,6 +239,19 @@ namespace ParqueoIzalcoAPI.Services
                     YaPago = yaPago,
                     EstadoCobro = estadoCobro,
                     FechaPago = fechaPago,
+
+                    // Descuento
+                    Descuento = descuento,
+                    TipoDescuento = tipoDescuento,
+                    ValorDescuento = valorDescuento,
+                    MontoSinDescuento = montoSinDescuento,
+
+                    // Tarjeta recargable
+                    SaldoTarjeta = saldoTarjeta,
+                    MontoDebitar = montoDebitar,
+                    MontoEnCaja = montoEnCaja,
+                    FondosSuficientes = fondosSuficientes,
+                    MensajeTarjeta = mensajeTarjeta,
 
                     // Formateado
                     TiempoFormateado = tiempoFormateado
@@ -302,7 +329,10 @@ namespace ParqueoIzalcoAPI.Services
                             IdVehiculo = row["IdVehiculo"] != DBNull.Value ? Convert.ToInt32(row["IdVehiculo"]) : null,
                             MontoRegistrado = row["MontoRegistrado"] != DBNull.Value ? Convert.ToDecimal(row["MontoRegistrado"]) : null,
                             FechaPago = row["FechaPago"] != DBNull.Value ? Convert.ToDateTime(row["FechaPago"]) : null,
-                            IdPayDevice = row["IdPayDevice"] != DBNull.Value ? Convert.ToInt32(row["IdPayDevice"]) : null
+                            IdPayDevice = row["IdPayDevice"] != DBNull.Value ? Convert.ToInt32(row["IdPayDevice"]) : null,
+                            // Solo tickets 'TR' (NULL para tickets normales)
+                            MontoDebitoTarjeta = row["MontoDebitoTarjeta"] != DBNull.Value ? Convert.ToDecimal(row["MontoDebitoTarjeta"]) : null,
+                            SaldoRestanteTarjeta = row["SaldoRestanteTarjeta"] != DBNull.Value ? Convert.ToDecimal(row["SaldoRestanteTarjeta"]) : null
                         };
                     }
                     else
@@ -326,6 +356,90 @@ namespace ParqueoIzalcoAPI.Services
             {
                 _logger.LogError(ex, "Error al registrar pago - Placa: {Placa}", request.Placa);
                 return new RegistrarPagoResponse
+                {
+                    Exitoso = false,
+                    Mensaje = $"Error: {ex.Message}"
+                };
+            }
+        }
+
+        /// <summary>
+        /// Paga un ticket con tarjeta recargable (todo-o-nada: el saldo
+        /// debe cubrir el total). Deja OperationType=4 y el débito en
+        /// el ledger de la tarjeta. Para tickets 'TR' el CodigoTarjeta
+        /// puede omitirse (usa la placa).
+        /// </summary>
+        public async Task<PagarConTarjetaRecargableResponse> PagarConTarjetaRecargableAsync(PagarConTarjetaRecargableRequest request)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(request.Placa))
+                {
+                    return new PagarConTarjetaRecargableResponse
+                    {
+                        Exitoso = false,
+                        Mensaje = "La placa es requerida"
+                    };
+                }
+
+                var parameters = new SqlParameter[]
+                {
+                    new SqlParameter("@Placa", request.Placa),
+                    new SqlParameter("@CodigoTarjeta", (object?)request.CodigoTarjeta ?? DBNull.Value),
+                    new SqlParameter("@IdPayDevice", (object?)request.IdPayDevice ?? DBNull.Value),
+                    new SqlParameter("@IdOperador", (object?)request.IdOperador ?? DBNull.Value)
+                };
+
+                var dt = await _db.ExecuteQueryAsync(
+                    "EXEC IOT_sp_PagarConTarjetaRecargable @Placa, @CodigoTarjeta, @IdPayDevice, @IdOperador",
+                    parameters
+                );
+
+                if (dt.Rows.Count > 0)
+                {
+                    var row = dt.Rows[0];
+                    var exitoso = Convert.ToBoolean(row["Exitoso"]);
+                    var mensaje = row["Mensaje"]?.ToString() ?? "";
+
+                    if (exitoso)
+                    {
+                        _logger.LogInformation(
+                            "✓ Pago con tarjeta recargable - Placa: {Placa}, Tarjeta: {Codigo}, Monto: ${Monto}",
+                            request.Placa, request.CodigoTarjeta ?? "(placa)", row["MontoCobrado"]
+                        );
+
+                        return new PagarConTarjetaRecargableResponse
+                        {
+                            Exitoso = true,
+                            Mensaje = mensaje,
+                            IdVehiculo = row["IdVehiculo"] != DBNull.Value ? Convert.ToInt32(row["IdVehiculo"]) : null,
+                            MontoCobrado = row["MontoCobrado"] != DBNull.Value ? Convert.ToDecimal(row["MontoCobrado"]) : null,
+                            SaldoRestante = row["SaldoRestante"] != DBNull.Value ? Convert.ToDecimal(row["SaldoRestante"]) : null,
+                            FechaPago = row["FechaPago"] != DBNull.Value ? Convert.ToDateTime(row["FechaPago"]) : null
+                        };
+                    }
+
+                    _logger.LogWarning("Pago con tarjeta rechazado - Placa: {Placa}, Motivo: {Motivo}",
+                        request.Placa, mensaje);
+                    return new PagarConTarjetaRecargableResponse
+                    {
+                        Exitoso = false,
+                        Mensaje = mensaje,
+                        IdVehiculo = row["IdVehiculo"] != DBNull.Value ? Convert.ToInt32(row["IdVehiculo"]) : null,
+                        SaldoRestante = row["SaldoRestante"] != DBNull.Value ? Convert.ToDecimal(row["SaldoRestante"]) : null
+                    };
+                }
+
+                return new PagarConTarjetaRecargableResponse
+                {
+                    Exitoso = false,
+                    Mensaje = "No se obtuvo respuesta del procedimiento"
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al pagar con tarjeta recargable - Placa: {Placa}", request.Placa);
+                return new PagarConTarjetaRecargableResponse
                 {
                     Exitoso = false,
                     Mensaje = $"Error: {ex.Message}"

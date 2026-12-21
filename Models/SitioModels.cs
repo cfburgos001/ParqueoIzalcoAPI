@@ -21,6 +21,8 @@
         public string ColorPrimario { get; set; } = "#3b82f6";
         public string? Slogan { get; set; }
         public string? SitioWeb { get; set; }
+        /// <summary>Tema visual del portal: 'CLARO' | 'OSCURO' (default del sitio).</summary>
+        public string TemaUI { get; set; } = "CLARO";
     }
 
     public class ActualizarSitioRequest
@@ -44,5 +46,7 @@
         public string ColorPrimario { get; set; } = "#3b82f6";
         public string? Slogan { get; set; }
         public string? SitioWeb { get; set; }
+        /// <summary>'CLARO' | 'OSCURO' | null (null = conservar el actual).</summary>
+        public string? TemaUI { get; set; }
     }
 }

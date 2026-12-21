@@ -3,18 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema de Control — IOT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/visitas/css/visitas.css">
-    <link rel="stylesheet" href="/visitas/css/layout.css">
+    <title>Inicio — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261227"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261227">
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="/visitas/js/site-config.js"></script>
+    <script src="/visitas/vendor/chart.umd.min.js?v=20261227"></script>
+    <script src="/visitas/vendor/lucide.min.js?v=20261227"></script>
+    <script src="/visitas/js/site-config.js?v=20261227"></script>
+    <script src="/visitas/js/ui.js?v=20261227"></script>
 </head>
-<body>
+<body data-seccion="Inicio">
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
@@ -27,23 +28,23 @@
         </div>
 
         <nav class="sidebar-nav">
-            <a href="#" class="nav-item active" data-page="inicio" onclick="navegarA('inicio', this)">
+            <a href="#" class="nav-item active" data-page="inicio" onclick="navegarA('inicio', this); return false">
                 <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
                 <span class="nav-text">Inicio</span>
             </a>
-            <a href="#" class="nav-item" data-page="bitacora" onclick="navegarA('bitacora', this)">
+            <a href="#" class="nav-item" data-page="bitacora" onclick="navegarA('bitacora', this); return false">
                 <span class="nav-icon"><i data-lucide="clipboard-list"></i></span>
                 <span class="nav-text">Bitácora de Accesos</span>
             </a>
-            <a href="#" class="nav-item admin-only" data-page="cerrar-tickets" onclick="navegarA('cerrar-tickets', this)">
+            <a href="#" class="nav-item admin-only" data-page="cerrar-tickets" onclick="navegarA('cerrar-tickets', this); return false">
                 <span class="nav-icon"><i data-lucide="ticket"></i></span>
                 <span class="nav-text">Cerrar Tickets</span>
             </a>
-            <a href="#" class="nav-item admin-only" data-page="tarifas" onclick="navegarA('tarifas', this)">
+            <a href="#" class="nav-item admin-only" data-page="tarifas" onclick="navegarA('tarifas', this); return false">
                 <span class="nav-icon"><i data-lucide="circle-dollar-sign"></i></span>
                 <span class="nav-text">Tarifas</span>
             </a>
-            <a href="#" class="nav-item caja-admin" data-page="reportes-venta" onclick="navegarA('reportes-venta', this)">
+            <a href="#" class="nav-item caja-admin" data-page="reportes-venta" onclick="navegarA('reportes-venta', this); return false">
                 <span class="nav-icon"><i data-lucide="bar-chart-3"></i></span>
                 <span class="nav-text">Reportes de Venta</span>
             </a>
@@ -51,6 +52,14 @@
             <a href="/visitas/tarjetas.html" class="nav-item admin-only">
                 <span class="nav-icon"><i data-lucide="credit-card"></i></span>
                 <span class="nav-text">Tarjetas de Acceso</span>
+            </a>
+            <a href="/visitas/tarjetas-recargables.html" class="nav-item admin-only">
+                <span class="nav-icon"><i data-lucide="wallet"></i></span>
+                <span class="nav-text">Tarjetas Prepago</span>
+            </a>
+            <a href="/visitas/descuentos.html" class="nav-item admin-only">
+                <span class="nav-icon"><i data-lucide="badge-percent"></i></span>
+                <span class="nav-text">Descuentos</span>
             </a>
             <!-- Monitoreo: visible para ADMINISTRADOR y MONITOREO -->
             <a href="/visitas/monitoreo.html" class="nav-item monitoreo-admin">
@@ -396,7 +405,7 @@
                     </div>
                     <div class="form-group">
                         <label for="placaVisitante">Placa Vehicular #</label>
-                        <input type="text" id="placaVisitante" placeholder="EJ: P123ABC">
+                        <input type="text" id="placaVisitante" autocomplete="off" placeholder="EJ: P123ABC">
                     </div>
                     <div class="form-group">
                         <label for="areaDestino">Área destino</label>
@@ -404,7 +413,7 @@
                     </div>
                     <div class="form-group form-group-full">
                         <label for="observacion">Detalle / Observación</label>
-                        <input type="text" id="observacion" placeholder="Notas adicionales...">
+                        <input type="text" id="observacion" autocomplete="off" placeholder="Notas adicionales...">
                     </div>
                 </div>
                 <div class="form-actions">
@@ -502,7 +511,7 @@
                     <div class="admin-col">
                         <h3>Clasificación de Visitantes</h3>
                         <div class="admin-input-group">
-                            <input type="text" id="nuevoTipoVisitante" placeholder="Nueva clasificación...">
+                            <input type="text" id="nuevoTipoVisitante" autocomplete="off" placeholder="Nueva clasificación...">
                             <button class="btn btn-success btn-sm" onclick="crearTipoVisitante()"><i data-lucide="plus" style="width:14px;"></i></button>
                         </div>
                         <ul id="listaTiposVisitante"></ul>
@@ -510,7 +519,7 @@
                     <div class="admin-col">
                         <h3>Áreas Destino</h3>
                         <div class="admin-input-group">
-                            <input type="text" id="nuevaAreaDestino" placeholder="Nueva área...">
+                            <input type="text" id="nuevaAreaDestino" autocomplete="off" placeholder="Nueva área...">
                             <button class="btn btn-success btn-sm" onclick="crearAreaDestino()"><i data-lucide="plus" style="width:14px;"></i></button>
                         </div>
                         <ul id="listaAreasDestino"></ul>
@@ -562,7 +571,7 @@
                     </div>
                     <div class="form-group">
                         <label for="rvPlaca">Placa</label>
-                        <input type="text" id="rvPlaca" placeholder="Buscar placa...">
+                        <input type="text" id="rvPlaca" autocomplete="off" placeholder="Buscar placa...">
                     </div>
                     <div class="form-group">
                         <label for="rvTarifa">Tarifa</label>
@@ -597,7 +606,7 @@
                         <div class="favoritos-header">
                             <h4 style="display:flex; align-items:center; gap:6px;"><i data-lucide="star" style="width:16px;"></i> Favoritos</h4>
                             <div class="favoritos-actions">
-                                <input type="text" id="nombreFavorito" placeholder="Nombre del favorito..." class="input-favorito">
+                                <input type="text" id="nombreFavorito" autocomplete="off" placeholder="Nombre del favorito..." class="input-favorito">
                                 <button class="btn btn-sm btn-success" onclick="guardarFavorito()" style="display:flex; align-items:center; gap:6px;">
                                     <i data-lucide="save" style="width:14px;"></i> Guardar
                                 </button>
@@ -660,7 +669,7 @@
                             </tr>
                         </thead>
                         <tbody id="tbodyTicketsAntiguos">
-                            <tr><td colspan="10" class="empty-row">Cargando tickets…</td></tr>
+                            <tr class="skel-row"><td colspan="10"><div class="skel-bar" style="height:64px"></div></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -694,7 +703,7 @@
                             </tr>
                         </thead>
                         <tbody id="tbodyTarifas">
-                            <tr><td colspan="9" class="empty-row">Cargando…</td></tr>
+                            <tr class="skel-row"><td colspan="9"><div class="skel-bar" style="height:64px"></div></td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -704,7 +713,7 @@
     </div><!-- /.main-wrapper -->
     <!-- MODAL OBSERVACIÓN -->
     <div class="modal-overlay" id="modalObservacion" style="display:none;">
-        <div class="modal-content">
+        <div class="modal" style="max-width:440px;padding:24px;">
             <h3 style="display:flex; align-items:center; gap:8px;"><i data-lucide="edit-3"></i> Editar Detalle</h3>
             <input type="hidden" id="modalObsId">
             <textarea id="modalObsTexto" rows="3" placeholder="Escriba la observación..."></textarea>
@@ -832,7 +841,7 @@
 
     <!-- MODAL CERRAR SESIÓN -->
     <div class="modal-overlay" id="modalCerrarSesion" style="display:none; z-index: 9999;">
-        <div class="modal-content" style="max-width: 400px; text-align: center; padding: 30px;">
+        <div class="modal" style="max-width: 400px; text-align: center; padding: 30px;">
             <div style="background: rgba(239,68,68,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
                 <i data-lucide="log-out" style="color: #ef4444; width: 30px; height: 30px;"></i>
             </div>
@@ -851,12 +860,12 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => { lucide.createIcons(); });
     </script>
-    <script src="/visitas/js/visitas.js"></script>
-    <script src="/visitas/js/reportes-venta.js"></script>
-    <script src="/visitas/js/cerrar-tickets.js"></script>
-    <script src="/visitas/js/tarifas.js"></script>
-    <script src="/visitas/js/dashboard-estaciones.js"></script>
-    <script src="/visitas/js/dashboard-actividad.js"></script>
-    <script src="/visitas/js/dashboard-comparativa.js"></script>
+    <script src="/visitas/js/visitas.js?v=20261227"></script>
+    <script src="/visitas/js/reportes-venta.js?v=20261227"></script>
+    <script src="/visitas/js/cerrar-tickets.js?v=20261227"></script>
+    <script src="/visitas/js/tarifas.js?v=20261227"></script>
+    <script src="/visitas/js/dashboard-estaciones.js?v=20261227"></script>
+    <script src="/visitas/js/dashboard-actividad.js?v=20261227"></script>
+    <script src="/visitas/js/dashboard-comparativa.js?v=20261227"></script>
 </body>
 </html>

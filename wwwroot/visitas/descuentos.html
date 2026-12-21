@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Descuentos — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261227"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261227">
+    <script src="/visitas/vendor/lucide.min.js?v=20261227"></script>
+    <script src="/visitas/js/site-config.js?v=20261227"></script>
+    <script src="/visitas/js/layout.js?v=20261227"></script>
+    <script src="/visitas/js/ui.js?v=20261227"></script>
+    <style>
+        .desc-grid {
+            display: grid;
+            grid-template-columns: minmax(320px, 420px) 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 1024px) { .desc-grid { grid-template-columns: 1fr; } }
+
+        .desc-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .desc-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-default);
+            padding-bottom: 12px;
+        }
+
+        .desc-icon {
+            width: 40px; height: 40px;
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            background: var(--info-dim);
+            color: var(--brand-400);
+        }
+        .desc-icon i { width: 20px; height: 20px; }
+
+        .desc-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0; }
+        .desc-sub { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 0; }
+
+        .desc-result {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--surface-1);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius);
+            padding: 12px;
+            font-size: 12px;
+        }
+        .desc-result.visible { display: flex; }
+
+        .desc-result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .desc-result-row label { color: var(--text-tertiary); }
+        .desc-result-row .val { font-weight: 700; color: var(--text-primary); font-family: 'Courier New', monospace; }
+
+        .desc-monto { font-size: 15px; font-weight: 800; padding: 3px 10px; border-radius: var(--radius-full); }
+        .desc-monto.normal { background: var(--info-dim); color: var(--brand-400); }
+        .desc-monto.ahorro { background: var(--success-dim); color: var(--success-text); }
+        .desc-monto.tachado { text-decoration: line-through; opacity: .6; }
+
+        .badge-tipo { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); }
+        .badge-pct { background: var(--info-dim); color: var(--brand-400); }
+        .badge-tiempo { background: var(--warning-dim); color: var(--warning-text); }
+        .badge-activo { background: var(--success-dim); color: var(--success-text); }
+        .badge-inactivo { background: var(--danger-dim); color: var(--danger-text); }
+        .badge-sin { background: var(--surface-3, var(--surface-1)); color: var(--text-tertiary); }
+    </style>
+</head>
+<body data-page="descuentos" data-seccion="Descuentos">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo" id="sidebarLogoBox">
+                <i data-lucide="building-2" style="width:28px;height:28px;color:var(--brand-500);"></i>
+            </div>
+            <div class="sidebar-brand">
+                <h1 class="sidebar-title" id="sidebarTitle" data-sitio-field="nombreComercial">PARQUEO IOT</h1>
+                <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
+            </div>
+        </div>
+        <nav class="sidebar-nav"></nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <span class="user-icon"><i data-lucide="user-circle"></i></span>
+                <div class="user-info">
+                    <span class="user-name" id="sidebarUserName">Usuario</span>
+                    <span class="user-role" id="sidebarUserRole">Rol</span>
+                </div>
+            </div>
+            <button class="btn-sidebar-logout" onclick="cerrarSesion()"
+                    style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                <i data-lucide="log-out" style="width:16px;height:16px;"></i> Salir
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <header class="top-header">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()">
+                <i data-lucide="menu"></i>
+            </button>
+            <h2 class="page-title" style="display:flex;align-items:center;gap:8px;">
+                <i data-lucide="badge-percent"></i> Descuentos
+            </h2>
+            <div class="header-right">
+                <div class="header-clock">
+                    <span id="fechaActual"></span>
+                    <span id="horaActual" class="hora"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <div class="desc-grid">
+
+                <!-- ═══ COLUMNA IZQUIERDA: aplicar a ticket ═══ -->
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <!-- Card: consultar ticket -->
+                    <div class="desc-card">
+                        <div class="desc-card-header">
+                            <div class="desc-icon"><i data-lucide="scan-barcode"></i></div>
+                            <div>
+                                <p class="desc-title">Aplicar descuento a ticket</p>
+                                <p class="desc-sub">Ingresa la placa o escanea el ticket</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="inputPlaca">Placa / código de ticket</label>
+                            <input type="text" id="inputPlaca" placeholder="Ej: P123456" autocomplete="off"
+                                   onkeydown="if(event.key==='Enter') consultarTicket()">
+                        </div>
+
+                        <button class="btn btn-primary" id="btnBuscar" onclick="consultarTicket()"
+                                style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                            <i data-lucide="search" style="width:16px;height:16px;"></i> Consultar ticket
+                        </button>
+
+                        <!-- Info del ticket -->
+                        <div class="desc-result" id="resultTicket">
+                            <div class="desc-result-row"><label>Placa</label><span class="val" id="res-placa">—</span></div>
+                            <div class="desc-result-row"><label>Entrada</label><span class="val" id="res-entrada">—</span></div>
+                            <div class="desc-result-row"><label>Tiempo</label><span class="val" id="res-tiempo">—</span></div>
+                            <div class="desc-result-row"><label>Descuento actual</label><span class="val" id="res-desc">—</span></div>
+                            <div class="desc-result-row"><label>Monto a pagar</label><span class="val desc-monto normal" id="res-monto">—</span></div>
+                            <div class="desc-result-row" id="rowMontoSin" style="display:none;"><label>Sin descuento sería</label><span class="val desc-monto tachado" id="res-monto-sin">—</span></div>
+                        </div>
+
+                        <!-- Aplicar -->
+                        <div id="aplicarBox" style="display:none; flex-direction:column; gap:12px;">
+                            <div class="form-group" style="margin:0;">
+                                <label for="selDescuento">Descuento a aplicar</label>
+                                <select id="selDescuento"></select>
+                            </div>
+                            <button class="btn btn-success" id="btnAplicar" onclick="aplicarDescuento()"
+                                    style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                                <i data-lucide="badge-check" style="width:16px;height:16px;"></i> Aplicar descuento
+                            </button>
+                            <button class="btn btn-danger" id="btnQuitar" onclick="quitarDescuento()"
+                                    style="display:none;align-items:center;justify-content:center;gap:8px;">
+                                <i data-lucide="badge-x" style="width:16px;height:16px;"></i> Quitar descuento
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ COLUMNA DERECHA: catálogo ═══ -->
+                <div style="display:flex; flex-direction:column; gap:16px;">
+
+                    <!-- Card: nuevo descuento -->
+                    <div class="desc-card">
+                        <div class="desc-card-header">
+                            <div class="desc-icon"><i data-lucide="plus-circle"></i></div>
+                            <div>
+                                <p class="desc-title" id="formTitulo">Nuevo tipo de descuento</p>
+                                <p class="desc-sub">Se agrega al catálogo disponible para los tickets</p>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="editId" value="">
+
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                            <div class="form-group" style="margin:0;">
+                                <label for="inputCodigo">Código</label>
+                                <input type="text" id="inputCodigo" autocomplete="off" placeholder="Ej: C5" maxlength="10" style="text-transform:uppercase;">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="selTipo">Tipo</label>
+                                <select id="selTipo">
+                                    <option value="PORCENTAJE">Porcentaje (%)</option>
+                                    <option value="TIEMPO">Tiempo (minutos)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="inputValor" id="labelValor">Valor (% de descuento)</label>
+                            <input type="number" id="inputValor" min="0" step="0.01" placeholder="Ej: 10">
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="inputDescripcion">Descripción (opcional)</label>
+                            <input type="text" id="inputDescripcion" autocomplete="off" placeholder="Ej: Descuento empleados" maxlength="200">
+                        </div>
+
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-primary" id="btnGuardar" onclick="guardarDescuento()"
+                                    style="flex:1;display:flex;align-items:center;justify-content:center;gap:8px;">
+                                <i data-lucide="save" style="width:16px;height:16px;"></i> <span id="btnGuardarTxt">Crear descuento</span>
+                            </button>
+                            <button class="btn btn-secondary" id="btnCancelar" onclick="cancelarEdicion()"
+                                    style="display:none;align-items:center;justify-content:center;gap:8px;">
+                                <i data-lucide="x" style="width:16px;height:16px;"></i> Cancelar
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Card: tabla catálogo -->
+                    <div class="desc-card">
+                        <div class="desc-card-header">
+                            <div class="desc-icon"><i data-lucide="list"></i></div>
+                            <div>
+                                <p class="desc-title">Catálogo de descuentos</p>
+                                <p class="desc-sub" id="contadorDesc">—</p>
+                            </div>
+                            <button class="btn btn-sm btn-secondary" onclick="cargarCatalogo()"
+                                    style="margin-left:auto;display:flex;align-items:center;gap:4px;">
+                                <i data-lucide="refresh-cw" style="width:14px;"></i> Actualizar
+                            </button>
+                        </div>
+
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Código</th>
+                                        <th>Tipo</th>
+                                        <th>Valor</th>
+                                        <th>Descripción</th>
+                                        <th>Estado</th>
+                                        <th style="width:110px;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyDescuentos">
+                                    <tr class="skel-row"><td colspan="6"><div class="skel-bar" style="height:64px"></div></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- MODAL CERRAR SESIÓN -->
+    <div class="modal-overlay" id="modalCerrarSesion" style="display:none; z-index: 9999;">
+        <div class="modal" style="max-width: 400px; text-align: center; padding: 30px;">
+            <div style="background: rgba(239,68,68,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="log-out" style="color: #ef4444; width: 30px; height: 30px;"></i>
+            </div>
+            <h3 style="margin-bottom: 10px; font-size: 20px;">¿Desea cerrar su sesión?</h3>
+            <p style="color: var(--text-tertiary); margin-bottom: 24px; font-size: 14px;">Tendrá que volver a ingresar sus credenciales para acceder al panel de control.</p>
+            <div style="justify-content: center; gap: 12px; display: flex;">
+                <button class="btn btn-secondary" onclick="document.getElementById('modalCerrarSesion').style.display='none'" style="flex:1;">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmarCerrarSesion()" style="flex:1;">Sí, salir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════
+        // ESTADO
+        // ═══════════════════════════════════════════════════
+        const API = '/api/descuentos';
+        const API_PAGO = '/api/pago';
+        let operador = null;
+        let catalogo = [];
+        let ticketActual = null;   // respuesta de consultar ticket
+
+        // ═══════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════
+        document.addEventListener('DOMContentLoaded', () => {
+            operador = inicializarLayout();   // sesión + rol + sidebar (layout.js)
+            if (!operador) return;
+
+            document.getElementById('selTipo').addEventListener('change', actualizarLabelValor);
+
+            cargarConfigSitio();
+            actualizarReloj();
+            setInterval(actualizarReloj, 1000);
+            cargarCatalogo();
+            lucide.createIcons();
+        });
+
+        function actualizarReloj() {
+            const now = new Date();
+            document.getElementById('fechaActual').textContent =
+                now.toLocaleDateString('es-GT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('horaActual').textContent =
+                now.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        function actualizarLabelValor() {
+            const tipo = document.getElementById('selTipo').value;
+            document.getElementById('labelValor').textContent =
+                tipo === 'PORCENTAJE' ? 'Valor (% de descuento)' : 'Valor (minutos a descontar)';
+        }
+
+        // ═══════════════════════════════════════════════════
+        // CATÁLOGO
+        // ═══════════════════════════════════════════════════
+        async function cargarCatalogo() {
+            const tbody = document.getElementById('tbodyDescuentos');
+            tbody.innerHTML = filasSkeleton(6);
+            try {
+                const res = await fetch(`${API}?soloActivos=false`);
+                const data = await res.json();
+
+                if (!data.exitoso) {
+                    tbody.innerHTML = filaVacia(6, 'alert-circle', 'No se pudo cargar', data.mensaje);
+                    refrescarIconos(tbody);
+                    return;
+                }
+
+                catalogo = data.data || [];
+                document.getElementById('contadorDesc').textContent = `${catalogo.length} tipos registrados`;
+                renderCatalogo();
+                llenarSelectDescuentos();
+            } catch {
+                tbody.innerHTML = filaVacia(6, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa e intenta de nuevo');
+                refrescarIconos(tbody);
+            }
+        }
+
+        function renderCatalogo() {
+            const tbody = document.getElementById('tbodyDescuentos');
+            if (catalogo.length === 0) {
+                tbody.innerHTML = filaVacia(6, 'badge-percent', 'Sin descuentos registrados', 'Crea el primero con el formulario de arriba');
+                refrescarIconos(tbody);
+                return;
+            }
+
+            tbody.innerHTML = catalogo.map(d => `
+                <tr>
+                    <td><strong style="font-family:'Courier New',monospace;">${d.codigo}</strong></td>
+                    <td><span class="badge-tipo ${d.tipoDescuentoNombre === 'PORCENTAJE' ? 'badge-pct' : 'badge-tiempo'}">
+                        ${d.tipoDescuentoNombre === 'PORCENTAJE' ? 'Porcentaje' : 'Tiempo'}</span></td>
+                    <td>${d.tipoDescuentoNombre === 'PORCENTAJE' ? d.valor + '%' : d.valor + ' min'}</td>
+                    <td style="color:var(--text-tertiary);">${d.descripcion || '—'}</td>
+                    <td><span class="badge-tipo ${d.activo ? 'badge-activo' : 'badge-inactivo'}">${d.activo ? 'Activo' : 'Inactivo'}</span></td>
+                    <td>
+                        <button class="btn-table" title="Editar" onclick="editarDescuento(${d.id})">
+                            <i data-lucide="pencil" style="width:14px;"></i>
+                        </button>
+                        <button class="btn-table" title="${d.activo ? 'Desactivar' : 'Activar'}" onclick="toggleDescuento(${d.id})">
+                            <i data-lucide="${d.activo ? 'eye-off' : 'eye'}" style="width:14px;"></i>
+                        </button>
+                    </td>
+                </tr>`).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function llenarSelectDescuentos() {
+            const sel = document.getElementById('selDescuento');
+            const activos = catalogo.filter(d => d.activo);
+            sel.innerHTML = activos.map(d =>
+                `<option value="${d.codigo}">${d.codigo} — ${d.descripcion || (d.tipoDescuentoNombre === 'PORCENTAJE' ? d.valor + '%' : d.valor + ' min')}</option>`
+            ).join('');
+        }
+
+        // ═══════════════════════════════════════════════════
+        // CREAR / EDITAR
+        // ═══════════════════════════════════════════════════
+        async function guardarDescuento() {
+            const editId = document.getElementById('editId').value;
+            const esEdicion = editId !== '';
+            const item = esEdicion ? catalogo.find(d => d.id === Number(editId)) : null;
+
+            const payload = {
+                codigo: document.getElementById('inputCodigo').value.trim(),
+                tipoDescuento: document.getElementById('selTipo').value,
+                valor: parseFloat(document.getElementById('inputValor').value),
+                descripcion: document.getElementById('inputDescripcion').value.trim() || null,
+                usuario: operador.nombreCompleto
+            };
+            if (esEdicion) { payload.id = Number(editId); payload.activo = item ? item.activo : true; }
+
+            if (!payload.codigo || isNaN(payload.valor)) {
+                mostrarToast('Código y valor son requeridos.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnGuardar');
+            btn.disabled = true;
+            try {
+                const r = await fetch(esEdicion ? `${API}/${editId}` : API, {
+                    method: esEdicion ? 'PUT' : 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await r.json();
+
+                if (!r.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || 'Error al guardar.', 'error');
+                    return;
+                }
+
+                mostrarToast(data.mensaje, 'success');
+                cancelarEdicion();
+                cargarCatalogo();
+            } catch {
+                mostrarToast('Error de conexión con el servidor.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function editarDescuento(id) {
+            const d = catalogo.find(x => x.id === id);
+            if (!d) return;
+
+            document.getElementById('editId').value = d.id;
+            document.getElementById('inputCodigo').value = d.codigo;
+            document.getElementById('selTipo').value = d.tipoDescuentoNombre;
+            document.getElementById('inputValor').value = d.valor;
+            document.getElementById('inputDescripcion').value = d.descripcion || '';
+            actualizarLabelValor();
+
+            document.getElementById('formTitulo').textContent = `Editar descuento ${d.codigo}`;
+            document.getElementById('btnGuardarTxt').textContent = 'Guardar cambios';
+            document.getElementById('btnCancelar').style.display = 'flex';
+        }
+
+        function cancelarEdicion() {
+            document.getElementById('editId').value = '';
+            document.getElementById('inputCodigo').value = '';
+            document.getElementById('inputValor').value = '';
+            document.getElementById('inputDescripcion').value = '';
+            document.getElementById('formTitulo').textContent = 'Nuevo tipo de descuento';
+            document.getElementById('btnGuardarTxt').textContent = 'Crear descuento';
+            document.getElementById('btnCancelar').style.display = 'none';
+        }
+
+        async function toggleDescuento(id) {
+            const d = catalogo.find(x => x.id === id);
+            if (!d) return;
+
+            const payload = {
+                id: d.id, codigo: d.codigo, tipoDescuento: d.tipoDescuentoNombre,
+                valor: d.valor, descripcion: d.descripcion, activo: !d.activo,
+                usuario: operador.nombreCompleto
+            };
+
+            try {
+                const r = await fetch(`${API}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await r.json();
+
+                if (!r.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || 'Error al cambiar estado.', 'error');
+                    return;
+                }
+                mostrarToast(`Descuento ${d.codigo} ${!d.activo ? 'activado' : 'desactivado'}.`, 'success');
+                cargarCatalogo();
+            } catch {
+                mostrarToast('Error de conexión con el servidor.', 'error');
+            }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // APLICAR A TICKET
+        // ═══════════════════════════════════════════════════
+        async function consultarTicket() {
+            const placa = document.getElementById('inputPlaca').value.trim();
+            if (!placa) { mostrarToast('Ingresa una placa.', 'error'); return; }
+
+            const btn = document.getElementById('btnBuscar');
+            btn.disabled = true;
+
+            try {
+                const r = await fetch(`${API_PAGO}/consultar/${encodeURIComponent(placa)}`);
+                const data = await r.json();
+
+                if (!r.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || 'Ticket no encontrado.', 'error');
+                    ocultarTicket();
+                    return;
+                }
+
+                ticketActual = data.data;
+                renderTicket(ticketActual);
+            } catch {
+                mostrarToast('Error de conexión con el servidor.', 'error');
+                ocultarTicket();
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderTicket(t) {
+            document.getElementById('res-placa').textContent = t.placa;
+            document.getElementById('res-entrada').textContent = new Date(t.fechaEntrada).toLocaleString('es-GT');
+            document.getElementById('res-tiempo').textContent = t.tiempoFormateado;
+            document.getElementById('res-monto').textContent = `$${(t.montoAPagar ?? 0).toFixed(2)}`;
+
+            const tieneDesc = t.descuento && t.descuento !== '0';
+            const lblDesc = document.getElementById('res-desc');
+            lblDesc.innerHTML = tieneDesc
+                ? `<span class="badge-tipo badge-activo">${t.descuento}</span>`
+                : `<span class="badge-tipo badge-sin">Sin descuento</span>`;
+
+            const rowSin = document.getElementById('rowMontoSin');
+            if (tieneDesc && t.montoSinDescuento != null && t.montoSinDescuento !== t.montoAPagar) {
+                rowSin.style.display = 'flex';
+                document.getElementById('res-monto-sin').textContent = `$${t.montoSinDescuento.toFixed(2)}`;
+            } else {
+                rowSin.style.display = 'none';
+            }
+
+            // Bloquear si ya pagó
+            const puedeAplicar = !t.yaPago;
+            document.getElementById('aplicarBox').style.display = puedeAplicar ? 'flex' : 'none';
+            document.getElementById('btnQuitar').style.display = (tieneDesc && puedeAplicar) ? 'flex' : 'none';
+
+            if (t.yaPago) mostrarToast('Este ticket ya está pagado, no admite descuento.', 'warning');
+
+            document.getElementById('resultTicket').classList.add('visible');
+            lucide.createIcons();
+        }
+
+        function ocultarTicket() {
+            ticketActual = null;
+            document.getElementById('resultTicket').classList.remove('visible');
+            document.getElementById('aplicarBox').style.display = 'none';
+        }
+
+        async function aplicarDescuento() {
+            if (!ticketActual) return;
+            const codigo = document.getElementById('selDescuento').value;
+            if (!codigo) { mostrarToast('No hay descuentos activos en el catálogo.', 'error'); return; }
+
+            const btn = document.getElementById('btnAplicar');
+            btn.disabled = true;
+
+            try {
+                const r = await fetch(`${API}/aplicar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        placa: ticketActual.placa,
+                        codigoDescuento: codigo,
+                        idOperador: operador.id ?? operador.Id ?? null,
+                        nombreOperador: operador.nombreCompleto,
+                        idDispositivo: 'PORTAL'
+                    })
+                });
+                const data = await r.json();
+
+                if (!r.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || 'No se pudo aplicar el descuento.', 'error');
+                    return;
+                }
+
+                mostrarToast(data.mensaje, 'success');
+                await consultarTicket();   // refresca para ver antes/después
+            } catch {
+                mostrarToast('Error de conexión con el servidor.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function quitarDescuento() {
+            if (!ticketActual) return;
+            const btn = document.getElementById('btnQuitar');
+            btn.disabled = true;
+
+            try {
+                const r = await fetch(`${API}/quitar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        placa: ticketActual.placa,
+                        idOperador: operador.id ?? operador.Id ?? null,
+                        nombreOperador: operador.nombreCompleto,
+                        idDispositivo: 'PORTAL'
+                    })
+                });
+                const data = await r.json();
+
+                if (!r.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || 'No se pudo quitar el descuento.', 'error');
+                    return;
+                }
+
+                mostrarToast(data.mensaje, 'success');
+                await consultarTicket();
+            } catch {
+                mostrarToast('Error de conexión con el servidor.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ═══════════════════════════════════════════════════
+        // UTILS
+        // ═══════════════════════════════════════════════════
+    </script>
+</body>
+</html>

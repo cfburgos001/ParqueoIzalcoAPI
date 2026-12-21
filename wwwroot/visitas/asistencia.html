@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Asistencia — IOT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/visitas/css/visitas.css">
-    <link rel="stylesheet" href="/visitas/css/layout.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="/visitas/js/site-config.js"></script>
+    <title>Asistencia — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261227"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261227">
+    <script src="/visitas/vendor/lucide.min.js?v=20261227"></script>
+    <script src="/visitas/js/site-config.js?v=20261227"></script>
+    <script src="/visitas/js/layout.js?v=20261227"></script>
+    <script src="/visitas/js/ui.js?v=20261227"></script>
     <style>
         /* ── Asistencia grid ── */
         .asist-grid {
@@ -220,7 +222,7 @@
             }
     </style>
 </head>
-<body>
+<body data-page="asistencia" data-seccion="Asistencia">
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
@@ -233,28 +235,7 @@
                 <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
             </div>
         </div>
-        <nav class="sidebar-nav">
-            <a href="/visitas/index.html" class="nav-item">
-                <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
-                <span class="nav-text">Inicio</span>
-            </a>
-            <a href="/visitas/index.html" class="nav-item">
-                <span class="nav-icon"><i data-lucide="clipboard-list"></i></span>
-                <span class="nav-text">Bitácora de Accesos</span>
-            </a>
-            <a href="/visitas/tarjetas.html" class="nav-item admin-only">
-                <span class="nav-icon"><i data-lucide="credit-card"></i></span>
-                <span class="nav-text">Tarjetas de Acceso</span>
-            </a>
-            <a href="/visitas/monitoreo.html" class="nav-item monitoreo-admin">
-                <span class="nav-icon"><i data-lucide="activity"></i></span>
-                <span class="nav-text">Monitoreo</span>
-            </a>
-            <a href="/visitas/asistencia.html" class="nav-item active caja-admin">
-                <span class="nav-icon"><i data-lucide="bell-ring"></i></span>
-                <span class="nav-text">Asistencia</span>
-            </a>
-        </nav>
+        <nav class="sidebar-nav"></nav>
         <div class="sidebar-footer">
             <div class="sidebar-user">
                 <span class="user-icon"><i data-lucide="user-circle"></i></span>
@@ -391,6 +372,21 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
+    <!-- MODAL CERRAR SESIÓN -->
+    <div class="modal-overlay" id="modalCerrarSesion" style="display:none; z-index: 9999;">
+        <div class="modal" style="max-width: 400px; text-align: center; padding: 30px;">
+            <div style="background: rgba(239,68,68,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="log-out" style="color: #ef4444; width: 30px; height: 30px;"></i>
+            </div>
+            <h3 style="margin-bottom: 10px; font-size: 20px;">¿Desea cerrar su sesión?</h3>
+            <p style="color: var(--text-tertiary); margin-bottom: 24px; font-size: 14px;">Tendrá que volver a ingresar sus credenciales para acceder al panel de control.</p>
+            <div style="justify-content: center; gap: 12px; display: flex;">
+                <button class="btn btn-secondary" onclick="document.getElementById('modalCerrarSesion').style.display='none'" style="flex:1;">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmarCerrarSesion()" style="flex:1;">Sí, salir</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // ═══════════════════════════════════════════════════
         // ESTADO
@@ -402,19 +398,8 @@
         // INIT
         // ═══════════════════════════════════════════════════
         document.addEventListener('DOMContentLoaded', () => {
-            const datos = sessionStorage.getItem('operador');
-            if (!datos) { window.location.href = '/visitas/login.html'; return; }
-            operador = JSON.parse(datos);
-
-            const rolesPermitidos = ['ADMINISTRADOR', 'CAJA'];
-            if (!rolesPermitidos.includes(operador.tipoUsuario)) {
-                window.location.href = '/visitas/index.html';
-                return;
-            }
-
-            document.body.classList.add('role-' + operador.tipoUsuario);
-            document.getElementById('sidebarUserName').textContent = operador.nombreCompleto;
-            document.getElementById('sidebarUserRole').textContent = operador.tipoUsuario;
+            operador = inicializarLayout();   // sesión + rol + sidebar (layout.js)
+            if (!operador) return;
 
             cargarConfigSitio();
             actualizarReloj();
@@ -479,47 +464,6 @@
             }
         }
 
-        // ═══════════════════════════════════════════════════
-        // UTILS (mismos patrones que tarjetas.html)
-        // ═══════════════════════════════════════════════════
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const isMobile = window.innerWidth <= 1024;
-
-            if (isMobile) {
-                sidebar.classList.toggle('open');
-                let overlay = document.getElementById('sidebarOverlay');
-                if (!overlay) {
-                    overlay = document.createElement('div');
-                    overlay.id = 'sidebarOverlay';
-                    overlay.className = 'sidebar-overlay';
-                    overlay.onclick = () => toggleSidebar();
-                    document.body.appendChild(overlay);
-                }
-                overlay.classList.toggle('active', sidebar.classList.contains('open'));
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
-        }
-
-        function cerrarSesion() {
-            sessionStorage.removeItem('operador');
-            window.location.href = '/visitas/login.html';
-        }
-
-        function mostrarToast(msg, tipo = 'success') {
-            const c = document.getElementById('toastContainer');
-            const t = document.createElement('div');
-            t.className = `toast toast-${tipo}`;
-            t.textContent = msg;
-            c.appendChild(t);
-            setTimeout(() => {
-                t.style.opacity = '0';
-                t.style.transform = 'translateX(100px)';
-                t.style.transition = 'all 0.3s ease';
-                setTimeout(() => t.remove(), 300);
-            }, 3500);
-        }
     </script>
 </body>
 </html>

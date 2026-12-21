@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tarjetas de Acceso — IOT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/visitas/css/visitas.css">
-    <link rel="stylesheet" href="/visitas/css/layout.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="/visitas/js/site-config.js"></script>
+    <title>Tarjetas de Acceso — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261227"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261227">
+    <script src="/visitas/vendor/lucide.min.js?v=20261227"></script>
+    <script src="/visitas/js/site-config.js?v=20261227"></script>
+    <script src="/visitas/js/layout.js?v=20261227"></script>
+    <script src="/visitas/js/ui.js?v=20261227"></script>
     <style>
         /* ── Stats bar ── */
         .stats-bar {
@@ -383,7 +385,7 @@
         }
     </style>
 </head>
-<body>
+<body data-page="tarjetas" data-seccion="Tarjetas de Acceso">
 
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
@@ -396,25 +398,7 @@
                 <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
             </div>
         </div>
-        <nav class="sidebar-nav">
-            <a href="/visitas/index.html" class="nav-item">
-                <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
-                <span class="nav-text">Inicio</span>
-            </a>
-            <a href="/visitas/index.html" class="nav-item">
-                <span class="nav-icon"><i data-lucide="clipboard-list"></i></span>
-                <span class="nav-text">Bitácora de Accesos</span>
-            </a>
-            <a href="/visitas/tarjetas.html" class="nav-item active">
-                <span class="nav-icon"><i data-lucide="credit-card"></i></span>
-                <span class="nav-text">Tarjetas de Acceso</span>
-            </a>
-            <!-- Asistencia: visible para ADMINISTRADOR y CAJA -->
-            <a href="/visitas/asistencia.html" class="nav-item caja-admin">
-                <span class="nav-icon"><i data-lucide="bell-ring"></i></span>
-                <span class="nav-text">Asistencia</span>
-            </a>
-        </nav>
+        <nav class="sidebar-nav"></nav>
         <div class="sidebar-footer">
             <div class="sidebar-user">
                 <span class="user-icon"><i data-lucide="user-circle"></i></span>
@@ -487,7 +471,7 @@
                             <i data-lucide="building-2"></i> Cuentas
                         </h2>
                         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-                            <input type="text" class="search-input" id="buscarCuenta"
+                            <input type="text" class="search-input" id="buscarCuenta" autocomplete="off"
                                    placeholder="Buscar cuenta..."
                                    oninput="filtrarCuentas(this.value)">
                             <button class="btn btn-sm btn-secondary" onclick="cargarCuentas()"
@@ -513,7 +497,7 @@
                                 </tr>
                             </thead>
                             <tbody id="tbodyCuentas">
-                                <tr><td colspan="6" class="empty-row">Cargando...</td></tr>
+                                <tr class="skel-row"><td colspan="6"><div class="skel-bar" style="height:64px"></div></td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -534,7 +518,7 @@
                                        color:var(--text-primary);font-size:13px;outline:none;">
                                 <option value="">Todas las cuentas</option>
                             </select>
-                            <input type="text" class="search-input" id="buscarTarjeta"
+                            <input type="text" class="search-input" id="buscarTarjeta" autocomplete="off"
                                    placeholder="Buscar tarjeta..."
                                    oninput="cargarTarjetas()" style="width:160px;">
                             <button class="btn btn-sm btn-secondary" onclick="cargarTarjetas()"
@@ -548,10 +532,10 @@
                         </div>
                     </div>
                     <div class="card-grid" id="gridTarjetas">
-                        <div class="empty-state">
-                            <div class="dash-spinner"></div>
-                            <p>Cargando tarjetas...</p>
-                        </div>
+                        <div class="skel-card"></div>
+                        <div class="skel-card"></div>
+                        <div class="skel-card"></div>
+                    </div>
                     </div>
                 </section>
             </div>
@@ -574,23 +558,23 @@
                 <div class="form-grid" style="grid-template-columns:1fr 1fr;">
                     <div class="form-group">
                         <label for="cuentaCodigo">Código único *</label>
-                        <input type="text" id="cuentaCodigo" placeholder="EMP-001">
+                        <input type="text" id="cuentaCodigo" autocomplete="off" placeholder="EMP-001">
                     </div>
                     <div class="form-group">
                         <label for="cuentaNombre">Nombre *</label>
-                        <input type="text" id="cuentaNombre" placeholder="Nombre de la empresa">
+                        <input type="text" id="cuentaNombre" autocomplete="off" placeholder="Nombre de la empresa">
                     </div>
                     <div class="form-group" style="grid-column:1/-1;">
                         <label for="cuentaDescripcion">Descripción</label>
-                        <input type="text" id="cuentaDescripcion" placeholder="Descripción opcional">
+                        <input type="text" id="cuentaDescripcion" autocomplete="off" placeholder="Descripción opcional">
                     </div>
                     <div class="form-group">
                         <label for="cuentaEmail">Email</label>
-                        <input type="email" id="cuentaEmail" placeholder="correo@empresa.com">
+                        <input type="email" id="cuentaEmail" autocomplete="off" placeholder="correo@empresa.com">
                     </div>
                     <div class="form-group">
                         <label for="cuentaTelefono">Teléfono</label>
-                        <input type="text" id="cuentaTelefono" placeholder="2222-0000">
+                        <input type="text" id="cuentaTelefono" autocomplete="off" placeholder="2222-0000">
                     </div>
                 </div>
             </div>
@@ -627,7 +611,7 @@
                     <div class="modal-form-grid">
                         <div class="form-group">
                             <label for="tarjetaCodigo">Código de tarjeta *</label>
-                            <input type="text" id="tarjetaCodigo" placeholder="RFID / QR / Código físico">
+                            <input type="text" id="tarjetaCodigo" autocomplete="off" placeholder="RFID / QR / Código físico">
                         </div>
                         <div class="form-group">
                             <label for="tarjetaCuenta">Cuenta *</label>
@@ -656,11 +640,11 @@
                     <div class="modal-form-grid">
                         <div class="form-group">
                             <label for="tarjetaTitular">Nombre completo</label>
-                            <input type="text" id="tarjetaTitular" placeholder="Juan Pérez">
+                            <input type="text" id="tarjetaTitular" autocomplete="off" placeholder="Juan Pérez">
                         </div>
                         <div class="form-group">
                             <label for="tarjetaIdentificacion">Identificación</label>
-                            <input type="text" id="tarjetaIdentificacion" placeholder="DUI / Pasaporte">
+                            <input type="text" id="tarjetaIdentificacion" autocomplete="off" placeholder="DUI / Pasaporte">
                         </div>
                     </div>
                 </div>
@@ -687,7 +671,7 @@
                 <div class="modal-section" style="margin-bottom:0;">
                     <div class="modal-section-title">Observación</div>
                     <div class="form-group">
-                        <input type="text" id="tarjetaObservacion" placeholder="Notas opcionales...">
+                        <input type="text" id="tarjetaObservacion" autocomplete="off" placeholder="Notas opcionales...">
                     </div>
                 </div>
             </div>
@@ -731,6 +715,21 @@
     <!-- TOAST -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <!-- MODAL CERRAR SESIÓN -->
+    <div class="modal-overlay" id="modalCerrarSesion" style="display:none; z-index: 9999;">
+        <div class="modal" style="max-width: 400px; text-align: center; padding: 30px;">
+            <div style="background: rgba(239,68,68,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="log-out" style="color: #ef4444; width: 30px; height: 30px;"></i>
+            </div>
+            <h3 style="margin-bottom: 10px; font-size: 20px;">¿Desea cerrar su sesión?</h3>
+            <p style="color: var(--text-tertiary); margin-bottom: 24px; font-size: 14px;">Tendrá que volver a ingresar sus credenciales para acceder al panel de control.</p>
+            <div style="justify-content: center; gap: 12px; display: flex;">
+                <button class="btn btn-secondary" onclick="document.getElementById('modalCerrarSesion').style.display='none'" style="flex:1;">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmarCerrarSesion()" style="flex:1;">Sí, salir</button>
+            </div>
+        </div>
+    </div>
+
 
     <script>
         // ═══════════════════════════════════════════════════
@@ -746,17 +745,8 @@
         // INIT
         // ═══════════════════════════════════════════════════
         document.addEventListener('DOMContentLoaded', async () => {
-            const datos = sessionStorage.getItem('operador');
-            if (!datos) { window.location.href = '/visitas/login.html'; return; }
-            operador = JSON.parse(datos);
-
-            if (operador.tipoUsuario !== 'ADMINISTRADOR') {
-                window.location.href = '/visitas/index.html';
-                return;
-            }
-
-            document.getElementById('sidebarUserName').textContent = operador.nombreCompleto;
-            document.getElementById('sidebarUserRole').textContent = operador.tipoUsuario;
+            operador = inicializarLayout();   // sesión + rol + sidebar (layout.js)
+            if (!operador) return;
 
             cargarConfigSitio();
             actualizarReloj();
@@ -826,7 +816,7 @@
         // ═══════════════════════════════════════════════════
         async function cargarCuentas() {
             const tbody = document.getElementById('tbodyCuentas');
-            tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Cargando...</td></tr>`;
+            tbody.innerHTML = filasSkeleton(6);
             try {
                 const r = await fetch(`${API}/cuentas`);
                 const d = await r.json();
@@ -835,14 +825,16 @@
                 poblarFiltroCuentas();
                 actualizarStats();
             } catch (e) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-row" style="color:var(--danger-text);">Error de conexión</td></tr>`;
+                tbody.innerHTML = filaVacia(6, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa e intenta de nuevo');
+                refrescarIconos(tbody);
             }
         }
 
         function renderizarCuentas(lista) {
             const tbody = document.getElementById('tbodyCuentas');
             if (!lista.length) {
-                tbody.innerHTML = `<tr><td colspan="6" class="empty-row">No hay cuentas registradas</td></tr>`;
+                tbody.innerHTML = filaVacia(6, 'building-2', 'Sin cuentas registradas', 'Crea la primera con «Nueva cuenta»');
+                refrescarIconos(tbody);
                 return;
             }
             tbody.innerHTML = lista.map(c => `
@@ -998,7 +990,7 @@
         // ═══════════════════════════════════════════════════
         async function cargarTarjetas() {
             const grid = document.getElementById('gridTarjetas');
-            grid.innerHTML = `<div class="empty-state"><div class="dash-spinner"></div><p>Cargando...</p></div>`;
+            grid.innerHTML = '<div class="skel-card"></div>'.repeat(6);
             try {
                 const idCuenta = document.getElementById('filtroCuenta')?.value || '';
                 const buscar = document.getElementById('buscarTarjeta')?.value || '';
@@ -1011,8 +1003,8 @@
                 renderizarTarjetas(tarjetasData);
                 actualizarStats();
             } catch (e) {
-                grid.innerHTML = `<div class="empty-state"><i data-lucide="wifi-off"></i><p>Error de conexión</p></div>`;
-                lucide.createIcons({ root: grid });
+                grid.innerHTML = htmlEstadoVacio('wifi-off', 'Error de conexión', 'Verifica que la API esté activa e intenta de nuevo');
+                refrescarIconos(grid);
             }
         }
 
@@ -1024,10 +1016,8 @@
         function renderizarTarjetas(lista) {
             const grid = document.getElementById('gridTarjetas');
             if (!lista.length) {
-                grid.innerHTML = `<div class="empty-state">
-                    <i data-lucide="credit-card"></i>
-                    <p>No hay tarjetas registradas</p></div>`;
-                lucide.createIcons({ root: grid });
+                grid.innerHTML = htmlEstadoVacio('credit-card', 'Sin tarjetas registradas', 'Crea la primera con «Nueva tarjeta»');
+                refrescarIconos(grid);
                 return;
             }
             grid.innerHTML = lista.map(t => {
@@ -1214,46 +1204,7 @@
         // ═══════════════════════════════════════════════════
         function cerrarModalConfirmar() { document.getElementById('modalConfirmar').style.display = 'none'; }
 
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const isMobile = window.innerWidth <= 1024;
-
-            if (isMobile) {
-                sidebar.classList.toggle('open');
-                let overlay = document.getElementById('sidebarOverlay');
-                if (!overlay) {
-                    overlay = document.createElement('div');
-                    overlay.id = 'sidebarOverlay';
-                    overlay.className = 'sidebar-overlay';
-                    overlay.onclick = () => toggleSidebar();
-                    document.body.appendChild(overlay);
-                }
-                overlay.classList.toggle('active', sidebar.classList.contains('open'));
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
-        }
-
-        function cerrarSesion() {
-            sessionStorage.removeItem('operador');
-            window.location.href = '/visitas/login.html';
-        }
-
         function esc(str) { return (str || '').replace(/'/g, "\\'"); }
-
-        function mostrarToast(msg, tipo = 'success') {
-            const c = document.getElementById('toastContainer');
-            const t = document.createElement('div');
-            t.className = `toast toast-${tipo}`;
-            t.textContent = msg;
-            c.appendChild(t);
-            setTimeout(() => {
-                t.style.opacity = '0';
-                t.style.transform = 'translateX(100px)';
-                t.style.transition = 'all 0.3s ease';
-                setTimeout(() => t.remove(), 300);
-            }, 3500);
-        }
     </script>
 </body>
 </html>

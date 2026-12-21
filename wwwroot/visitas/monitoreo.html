@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Monitoreo de Logs — IOT</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/visitas/css/visitas.css">
-    <link rel="stylesheet" href="/visitas/css/layout.css">
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="/visitas/js/site-config.js"></script>
+    <title>Monitoreo — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261227"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261227">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261227">
+    <script src="/visitas/vendor/lucide.min.js?v=20261227"></script>
+    <script src="/visitas/js/site-config.js?v=20261227"></script>
+    <script src="/visitas/js/layout.js?v=20261227"></script>
+    <script src="/visitas/js/ui.js?v=20261227"></script>
     <style>
         /* ── Dot de estado en vivo ── */
         .live-dot {
@@ -352,7 +354,7 @@
         }
     </style>
 </head>
-<body>
+<body data-page="monitoreo" data-seccion="Monitoreo">
 
     <!-- ═══════════════════════ SIDEBAR ═══════════════════════ -->
     <aside class="sidebar" id="sidebar">
@@ -366,38 +368,7 @@
             </div>
         </div>
 
-        <nav class="sidebar-nav">
-            <a href="/visitas/index.html" class="nav-item">
-                <span class="nav-icon"><i data-lucide="layout-dashboard"></i></span>
-                <span class="nav-text">Inicio</span>
-            </a>
-            <a href="/visitas/index.html" class="nav-item">
-                <span class="nav-icon"><i data-lucide="clipboard-list"></i></span>
-                <span class="nav-text">Bitácora de Accesos</span>
-            </a>
-            <a href="/visitas/index.html" class="nav-item admin-only">
-                <span class="nav-icon"><i data-lucide="ticket"></i></span>
-                <span class="nav-text">Cerrar Tickets</span>
-            </a>
-            <a href="/visitas/index.html" class="nav-item admin-only">
-                <span class="nav-icon"><i data-lucide="circle-dollar-sign"></i></span>
-                <span class="nav-text">Tarifas</span>
-            </a>
-            <a href="/visitas/tarjetas.html" class="nav-item admin-only">
-                <span class="nav-icon"><i data-lucide="credit-card"></i></span>
-                <span class="nav-text">Tarjetas de Acceso</span>
-            </a>
-            <!-- ADMINISTRADOR + MONITOREO -->
-            <a href="/visitas/monitoreo.html" class="nav-item active">
-                <span class="nav-icon"><i data-lucide="activity"></i></span>
-                <span class="nav-text">Monitoreo</span>
-            </a>
-            <!-- Asistencia: visible para ADMINISTRADOR y CAJA -->
-            <a href="/visitas/asistencia.html" class="nav-item caja-admin">
-                <span class="nav-icon"><i data-lucide="bell-ring"></i></span>
-                <span class="nav-text">Asistencia</span>
-            </a>
-        </nav>
+        <nav class="sidebar-nav"></nav>
 
         <div class="sidebar-footer">
             <div class="sidebar-user">
@@ -464,7 +435,7 @@
                             <button class="prio-btn" onclick="setPrioridad('BAJA',  this)">🟢 BAJA</button>
                         </div>
                         <!-- Búsqueda local -->
-                        <input type="text" class="srch" id="srchInput"
+                        <input type="text" class="srch" id="srchInput" autocomplete="off"
                                placeholder="Buscar placa, datos, tipo…"
                                oninput="renderFeed()">
                         <!-- Pausar -->
@@ -494,9 +465,11 @@
 
                 <!-- ── Feed de logs ── -->
                 <div class="log-feed" id="logFeed">
-                    <div class="feed-empty">
-                        <div class="dash-spinner"></div>
-                        <p style="font-size:13px;">Conectando…</p>
+                    <div style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+                        <div class="skel-bar" style="height:38px;"></div>
+                        <div class="skel-bar" style="height:38px; width:92%;"></div>
+                        <div class="skel-bar" style="height:38px; width:96%;"></div>
+                        <div class="skel-bar" style="height:38px; width:88%;"></div>
                     </div>
                 </div>
 
@@ -515,6 +488,21 @@
 
     <div class="toast-container" id="toastContainer"></div>
 
+    <!-- MODAL CERRAR SESIÓN -->
+    <div class="modal-overlay" id="modalCerrarSesion" style="display:none; z-index: 9999;">
+        <div class="modal" style="max-width: 400px; text-align: center; padding: 30px;">
+            <div style="background: rgba(239,68,68,0.1); width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px;">
+                <i data-lucide="log-out" style="color: #ef4444; width: 30px; height: 30px;"></i>
+            </div>
+            <h3 style="margin-bottom: 10px; font-size: 20px;">¿Desea cerrar su sesión?</h3>
+            <p style="color: var(--text-tertiary); margin-bottom: 24px; font-size: 14px;">Tendrá que volver a ingresar sus credenciales para acceder al panel de control.</p>
+            <div style="justify-content: center; gap: 12px; display: flex;">
+                <button class="btn btn-secondary" onclick="document.getElementById('modalCerrarSesion').style.display='none'" style="flex:1;">Cancelar</button>
+                <button class="btn btn-danger" onclick="confirmarCerrarSesion()" style="flex:1;">Sí, salir</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ═══════════════════════ JS ═══════════════════════ -->
     <script>
         // ── Estado global ───────────────────────────────────────────────────
@@ -523,6 +511,7 @@
         let filtroPrio = null;   // null = todas
         let ultimoId = 0;     // Id más alto visto → polling incremental
         let buffer = [];    // todos los logs en memoria (máx MAX_BUF)
+        let lastFeedHTML = null; // anti-parpadeo: solo re-render si el HTML cambió
         let contTotal = 0, contAlta = 0, contMedia = 0, contBaja = 0;
         const POLL_MS = 2000;
         const MAX_BUF = 500;   // máximo de filas en memoria/pantalla
@@ -530,23 +519,8 @@
 
         // ── INIT ────────────────────────────────────────────────────────────
         document.addEventListener('DOMContentLoaded', () => {
-            const raw = sessionStorage.getItem('operador');
-            if (!raw) { location.href = '/visitas/login.html'; return; }
-            operador = JSON.parse(raw);
-
-            if (operador.tipoUsuario !== 'ADMINISTRADOR' &&
-                operador.tipoUsuario !== 'MONITOREO') {
-                location.href = '/visitas/index.html';
-                return;
-            }
-
-            // Ocultar items solo-admin si es MONITOREO
-            if (operador.tipoUsuario === 'MONITOREO') {
-                document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
-            }
-
-            document.getElementById('sidebarUserName').textContent = operador.nombreCompleto;
-            document.getElementById('sidebarUserRole').textContent = operador.tipoUsuario;
+            operador = inicializarLayout();   // sesión + rol + sidebar (layout.js)
+            if (!operador) return;
 
             cargarConfigSitio();
             actualizarReloj();
@@ -640,16 +614,20 @@
             });
 
             if (visible.length === 0) {
-                feed.innerHTML = `<div class="feed-empty">
+                const emptyHTML = `<div class="feed-empty">
                     <i data-lucide="search-x" style="width:36px;height:36px;opacity:.3;"></i>
                     <p style="font-size:13px;">Sin resultados para el filtro actual.</p>
                 </div>`;
-                lucide.createIcons({ root: feed });
+                if (lastFeedHTML !== emptyHTML) {
+                    lastFeedHTML = emptyHTML;
+                    feed.innerHTML = emptyHTML;
+                    lucide.createIcons({ root: feed });
+                }
                 return;
             }
 
             // Construir HTML — solo animar las primeras filas (las nuevas)
-            feed.innerHTML = visible.map((l, i) => {
+            const newHTML = visible.map((l, i) => {
                 const prio = (l.prioridad || 'BAJA').toUpperCase();
                 const dot = prio === 'ALTA' ? '🔴' : prio === 'MEDIA' ? '🟡' : '🟢';
                 const fecha = formatFecha(l.fechaEvento);
@@ -671,6 +649,12 @@
                     <span class="c-datos" title="${esc(l.datos || '')}">${datosHtml}</span>
                 </div>`;
             }).join('');
+
+            // Anti-parpadeo: si el contenido no cambió, no tocar el DOM
+            if (lastFeedHTML !== newHTML) {
+                lastFeedHTML = newHTML;
+                feed.innerHTML = newHTML;
+            }
         }
 
         // ── Contadores ────────────────────────────────────────────────────────
@@ -712,7 +696,10 @@
             document.getElementById('cntAlta').textContent = 0;
             document.getElementById('cntMedia').textContent = 0;
             document.getElementById('cntBaja').textContent = 0;
-            mostrarEmpty('Cargando…', true);
+            document.getElementById('logFeed').innerHTML =
+                `<div style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+                    ${'<div class="skel-bar" style="height:38px;"></div>'.repeat(4)}
+                </div>`;
             cargarInicial();
         }
 
@@ -776,31 +763,6 @@
 
         function esc(s) {
             return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        }
-
-        function toggleSidebar() {
-            const sidebar = document.getElementById('sidebar');
-            const isMobile = window.innerWidth <= 1024;
-
-            if (isMobile) {
-                sidebar.classList.toggle('open');
-                let overlay = document.getElementById('sidebarOverlay');
-                if (!overlay) {
-                    overlay = document.createElement('div');
-                    overlay.id = 'sidebarOverlay';
-                    overlay.className = 'sidebar-overlay';
-                    overlay.onclick = () => toggleSidebar();
-                    document.body.appendChild(overlay);
-                }
-                overlay.classList.toggle('active', sidebar.classList.contains('open'));
-            } else {
-                sidebar.classList.toggle('collapsed');
-            }
-        }
-
-        function cerrarSesion() {
-            sessionStorage.removeItem('operador');
-            location.href = '/visitas/login.html';
         }
     </script>
 </body>

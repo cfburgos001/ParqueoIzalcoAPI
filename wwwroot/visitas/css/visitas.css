@@ -4,17 +4,80 @@
    Carbón profundo + Azul eléctrico
    ============================================= */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+/* La fuente Inter se sirve local — ver css/fonts.css (sin CDN) */
 
-/* ===== DESIGN TOKENS — DARK ===== */
+/* ===== DESIGN TOKENS — CLARO (default) ===== */
 :root {
+    color-scheme: light;   /* controles nativos (date picker, scrollbars) en claro */
     /* Brand — Electric Blue */
     --brand-300: #93c5fd;
-    --brand-400: #60a5fa;
+    --brand-400: #2563eb;   /* en claro el 400 actúa como texto/links — más oscuro por contraste */
     --brand-500: #3b82f6;
     --brand-600: #2563eb;
     --brand-700: #1d4ed8;
     --brand-900: #1e3a8a;
+    --brand-glow: rgba(59,130,246,0.18);
+    /* Light surfaces */
+    --surface-0: #ffffff;
+    --surface-1: #f4f7fb;
+    --surface-2: #ffffff;
+    --surface-3: #eef2f8;
+    --surface-4: #e2e9f4;
+    --surface-5: #d3deee;
+    /* Borders */
+    --border-subtle: rgba(15,23,42,0.05);
+    --border-default: rgba(15,23,42,0.10);
+    --border-strong: rgba(15,23,42,0.18);
+    --border-brand: rgba(37,99,235,0.35);
+    /* Text */
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-tertiary: #64748b;
+    --text-disabled: #94a3b8;
+    --text-brand: #2563eb;
+    /* Semantic */
+    --success: #10b981;
+    --success-dim: rgba(16,185,129,0.10);
+    --success-text: #047857;
+    --danger: #ef4444;
+    --danger-dim: rgba(239,68,68,0.08);
+    --danger-text: #dc2626;
+    --warning: #f59e0b;
+    --warning-dim: rgba(245,158,11,0.14);
+    --warning-text: #b45309;
+    --info-dim: rgba(59,130,246,0.08);
+    /* Aliases */
+    --primary: var(--brand-500);
+    --primary-hover: var(--brand-600);
+    --primary-light: var(--info-dim);
+    --white: #ffffff;
+    /* Shadows — light */
+    --shadow-xs: 0 1px 2px rgba(15,23,42,0.06);
+    --shadow-sm: 0 1px 3px rgba(15,23,42,0.08), 0 1px 2px rgba(15,23,42,0.04);
+    --shadow-md: 0 4px 12px rgba(15,23,42,0.10), 0 2px 4px rgba(15,23,42,0.05);
+    --shadow-lg: 0 12px 28px rgba(15,23,42,0.12), 0 4px 8px rgba(15,23,42,0.06);
+    --shadow-xl: 0 24px 48px rgba(15,23,42,0.16), 0 8px 16px rgba(15,23,42,0.08);
+    --shadow-brand: 0 4px 16px rgba(59,130,246,0.22);
+    --shadow-brand-lg: 0 8px 28px rgba(59,130,246,0.30);
+    /* Radius */
+    --radius-xs: 3px;
+    --radius-sm: 5px;
+    --radius: 8px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 18px;
+    --radius-2xl: 24px;
+    --radius-full: 9999px;
+    /* Transitions */
+    --transition-fast: 100ms ease;
+    --transition: 180ms ease;
+    --transition-slow: 280ms ease;
+}
+
+/* ===== DESIGN TOKENS — OSCURO ===== */
+html[data-theme="oscuro"] {
+    color-scheme: dark;    /* controles nativos (date picker, scrollbars) en oscuro */
+    --brand-400: #60a5fa;
     --brand-glow: rgba(59,130,246,0.25);
     /* Carbon surfaces */
     --surface-0: #080c14;
@@ -46,11 +109,9 @@
     --warning-text: #fbbf24;
     --info-dim: rgba(59,130,246,0.12);
     /* Aliases */
-    --primary: var(--brand-500);
     --primary-hover: var(--brand-400);
-    --primary-light: var(--info-dim);
     --white: #f1f5f9;
-    /* Shadows — dark adapted */
+    /* Shadows — dark */
     --shadow-xs: 0 1px 2px rgba(0,0,0,0.4);
     --shadow-sm: 0 2px 4px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
     --shadow-md: 0 4px 12px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.3);
@@ -58,19 +119,6 @@
     --shadow-xl: 0 24px 48px rgba(0,0,0,0.7), 0 8px 16px rgba(0,0,0,0.5);
     --shadow-brand: 0 4px 20px rgba(59,130,246,0.3);
     --shadow-brand-lg: 0 8px 32px rgba(59,130,246,0.4);
-    /* Radius */
-    --radius-xs: 3px;
-    --radius-sm: 5px;
-    --radius: 8px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
-    --radius-xl: 18px;
-    --radius-2xl: 24px;
-    --radius-full: 9999px;
-    /* Transitions */
-    --transition-fast: 100ms ease;
-    --transition: 180ms ease;
-    --transition-slow: 280ms ease;
 }
 
 /* ===== RESET ===== */
@@ -168,6 +216,7 @@ h1, h2, h3, h4, h5 {
     display: flex;
     flex-direction: column;
     gap: 6px;
+    min-width: 0;   /* permite encoger dentro de grids (evita overflow a la derecha) */
 }
 
 .form-group-lg {
@@ -185,6 +234,7 @@ h1, h2, h3, h4, h5 {
 .form-group input,
 .form-group select,
 .form-group textarea {
+    min-width: 0;   /* encoge por debajo del ancho intrínseco dentro de grids */
     padding: 9px 12px;
     border: 1px solid var(--border-default);
     border-radius: var(--radius);
@@ -604,6 +654,12 @@ tbody td {
     background: rgba(245,158,11,0.15);
     color: var(--warning-text);
     border-color: rgba(245,158,11,0.25);
+}
+
+.toast-info {
+    background: var(--info-dim);
+    color: var(--brand-400);
+    border-color: var(--border-brand);
 }
 
 @keyframes toastIn {
@@ -1102,4 +1158,199 @@ tbody td {
 body.role-ADMINISTRADOR .monitoreo-admin,
 body.role-MONITOREO .monitoreo-admin {
     display: flex !important;
+}
+
+/* ===== TOGGLE TEMA CLARO/OSCURO ===== */
+.btn-tema {
+    background: var(--surface-3);
+    border: 1px solid var(--border-default);
+    color: var(--text-secondary);
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: var(--radius);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: all var(--transition-fast);
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+    .btn-tema:hover {
+        background: var(--surface-4);
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+    }
+
+    .btn-tema i,
+    .btn-tema svg {
+        width: 15px;
+        height: 15px;
+    }
+
+.btn-tema-flotante {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 300;
+    box-shadow: var(--shadow-md);
+}
+
+/* Icono nativo del date-picker: visible en tema oscuro */
+html[data-theme="oscuro"] input::-webkit-calendar-picker-indicator {
+    opacity: 0.65;
+    filter: invert(0.75);
+    cursor: pointer;
+}
+
+/* ===== AJUSTES POR TEMA ===== */
+/* Colores de KPI que sólo leen bien sobre oscuro */
+html[data-theme="oscuro"] .kpi-semana .kpi-value { color: #a78bfa; }
+html[data-theme="oscuro"] .kpi-monto-total .kpi-value { color: #2dd4bf; }
+.kpi-semana .kpi-value { color: #7c3aed; }
+.kpi-monto-total .kpi-value { color: #0d9488; }
+
+/* ===== SKELETON LOADERS ===== */
+.skel-row td {
+    padding: 12px 13px !important;
+}
+
+.skel-bar {
+    height: 13px;
+    border-radius: 6px;
+    background: linear-gradient(90deg,
+        var(--surface-3) 25%, var(--surface-4) 50%, var(--surface-3) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+
+    .skel-bar.skel-w40 { width: 40%; }
+    .skel-bar.skel-w70 { width: 70%; }
+
+.skel-card {
+    height: 86px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(90deg,
+        var(--surface-3) 25%, var(--surface-4) 50%, var(--surface-3) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+/* ===== EMPTY STATE ===== */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    text-align: center;
+}
+
+.empty-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 16px;
+    background: var(--surface-3);
+    border: 1px solid var(--border-default);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-tertiary);
+    margin-bottom: 4px;
+}
+
+    .empty-icon i,
+    .empty-icon svg {
+        width: 22px;
+        height: 22px;
+    }
+
+.empty-titulo {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin: 0;
+}
+
+.empty-sub {
+    font-size: 12px;
+    color: var(--text-disabled);
+    max-width: 340px;
+    margin: 0;
+}
+
+/* ===== ANIMACIÓN DE ENTRADA ===== */
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.anim-in {
+    animation: fadeUp 0.38s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* Secciones/cards entran con fade-up al mostrarse */
+.form-section,
+.table-section,
+.tr-card,
+.desc-card,
+.admin-card {
+    animation: fadeUp 0.34s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* KPIs del dashboard: entrada escalonada (solo en markup inicial) */
+.kpi-grid .kpi-card {
+    animation: fadeUp 0.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+.kpi-grid .kpi-card:nth-child(1) { animation-delay: 0.02s; }
+.kpi-grid .kpi-card:nth-child(2) { animation-delay: 0.06s; }
+.kpi-grid .kpi-card:nth-child(3) { animation-delay: 0.10s; }
+.kpi-grid .kpi-card:nth-child(4) { animation-delay: 0.14s; }
+.kpi-grid .kpi-card:nth-child(5) { animation-delay: 0.18s; }
+.kpi-grid .kpi-card:nth-child(6) { animation-delay: 0.22s; }
+.kpi-grid .kpi-card:nth-child(7) { animation-delay: 0.26s; }
+.kpi-grid .kpi-card:nth-child(8) { animation-delay: 0.30s; }
+
+/* ===== TOAST — ícono por tipo ===== */
+.toast i,
+.toast svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+/* ===== PULSE "EN VIVO" ===== */
+.live-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius-full);
+    background: var(--success);
+    margin-right: 6px;
+    vertical-align: 1px;
+    position: relative;
+}
+
+    .live-dot::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: var(--radius-full);
+        background: var(--success);
+        opacity: 0.45;
+        animation: livePing 1.6s ease-out infinite;
+    }
+
+@keyframes livePing {
+    0% { transform: scale(0.6); opacity: 0.5; }
+    70% { transform: scale(1.9); opacity: 0; }
+    100% { transform: scale(1.9); opacity: 0; }
 }

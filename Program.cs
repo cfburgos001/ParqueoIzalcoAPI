@@ -35,6 +35,8 @@ builder.Services.AddSingleton<IVehiculosService, VehiculosService>();
 builder.Services.AddSingleton<ITarjetasService, TarjetasService>();
 builder.Services.AddSingleton<IEspaciosService, EspaciosService>();
 builder.Services.AddSingleton<IMonitoreoService, MonitoreoService>();
+builder.Services.AddSingleton<IDescuentosService, DescuentosService>();
+builder.Services.AddSingleton<ITarjetasRecargablesService, TarjetasRecargablesService>();
 builder.Services.AddScoped<IAsistenciaService, AsistenciaService>();
 
 // ===== BUILD =====
@@ -54,7 +56,16 @@ app.UseSwaggerUI(c =>
     c.RoutePrefix = "swagger";
 });
 
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        // no-cache: el navegador siempre revalida HTML/JS/CSS con el
+        // servidor (304 si no cambió) — evita que el portal quede con
+        // versiones viejas cacheadas tras un despliegue
+        ctx.Context.Response.Headers.CacheControl = "no-cache";
+    }
+});
 app.UseCors("AllowAll");
 app.UseAuthorization();
 app.MapControllers();

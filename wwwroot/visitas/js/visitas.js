@@ -58,8 +58,18 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(actualizarReloj, 1000);
     setInterval(cargarVisitasHoy, 30000);
 
-    const navInicio = document.querySelector('.nav-item[data-page="inicio"]');
-    navegarA('inicio', navInicio);
+    // Deep-linking: #bitacora, #tarifas, #cerrar-tickets, #reportes-venta
+    const paginaInicial = paginaDesdeHash() || 'inicio';
+    navegarA(paginaInicial, document.querySelector(`.nav-item[data-page="${paginaInicial}"]`));
+
+    // Soporte de back/forward del navegador entre secciones
+    window.addEventListener('hashchange', () => {
+        if (ignorarHashChange) { ignorarHashChange = false; return; }
+        const pagina = paginaDesdeHash();
+        if (pagina) {
+            navegarA(pagina, document.querySelector(`.nav-item[data-page="${pagina}"]`));
+        }
+    });
 
     document.addEventListener('click', (e) => {
         if (!e.target.closest('.autocomplete-container')) {
@@ -496,23 +506,6 @@ function limpiarFormulario() {
     document.getElementById('nombreVisitante').focus();
 }
 
-function mostrarToast(mensaje, tipo = 'success') {
-    const container = document.getElementById('toastContainer');
-    if (!container) return;
-    const toast = document.createElement('div');
-    toast.className = `toast toast-${tipo}`;
-    toast.textContent = mensaje;
-    container.appendChild(toast);
-
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateX(100px)';
-        toast.style.transition = 'all 0.3s ease';
-        setTimeout(() => toast.remove(), 300);
-    }, 3500);
-}
-
-
 // =============================================
 // REPORTES - EXCEL Y PDF
 // =============================================
@@ -819,7 +812,11 @@ let _chartEstado = null;
 let _chartPagos = null; 
 let _chartTipoVehiculo = null;
 
-async function cargarDashboard() {
+let _dashboardYaCargo = false; // el spinner solo tiene sentido en la 1ª carga
+
+// silencioso=true → refresh "en vivo": sin spinner ni atenuación de KPIs.
+// La señal de vida es el timestamp "Actualizado:" que cambia solo.
+async function cargarDashboard(silencioso = false) {
     const loading = document.getElementById('dashLoading');
     const errorEl = document.getElementById('dashError');
     const kpiGrid = document.getElementById('kpiGrid');
@@ -827,9 +824,12 @@ async function cargarDashboard() {
 
     if (!loading) return;
 
-    loading.style.display = 'flex';
-    if (errorEl) errorEl.style.display = 'none';
-    if (kpiGrid) kpiGrid.style.opacity = '0.4';
+    const mostrarLoading = !silencioso && !_dashboardYaCargo;
+    if (mostrarLoading) {
+        loading.style.display = 'flex';
+        if (errorEl) errorEl.style.display = 'none';
+        if (kpiGrid) kpiGrid.style.opacity = '0.4';
+    }
 
     try {
         const res = await fetch(`${API_BASE}/dashboard`);
@@ -840,12 +840,13 @@ async function cargarDashboard() {
 
         const d = data.data;
 
-        document.getElementById('kpiDentro').textContent = d.vehiculosDentroHoy ?? 0;
-        document.getElementById('kpiHoy').textContent = d.totalVehiculosHoy ?? 0;
-        document.getElementById('kpiSemana').textContent = d.vehiculosDentroSemana ?? 0;
-        document.getElementById('kpiTiempo').textContent = formatearTiempo(d.tiempoPromedioEstanciaMin);
-        document.getElementById('kpiMonto').textContent = formatearMonto(d.montoPromedioCobrado);
-        document.getElementById('kpiMontoTotal').textContent = formatearMonto(d.montoTotalDia);
+        const fmtEntero = v => Math.round(v).toString();
+        animarNumero(document.getElementById('kpiDentro'), d.vehiculosDentroHoy ?? 0, fmtEntero);
+        animarNumero(document.getElementById('kpiHoy'), d.totalVehiculosHoy ?? 0, fmtEntero);
+        animarNumero(document.getElementById('kpiSemana'), d.vehiculosDentroSemana ?? 0, fmtEntero);
+        animarNumero(document.getElementById('kpiTiempo'), d.tiempoPromedioEstanciaMin ?? 0, v => formatearTiempo(Math.round(v)));
+        animarNumero(document.getElementById('kpiMonto'), d.montoPromedioCobrado ?? 0, v => formatearMonto(v));
+        animarNumero(document.getElementById('kpiMontoTotal'), d.montoTotalDia ?? 0, v => formatearMonto(v));
 
         // ⬇⬇⬇ BLOQUE NUEVO — Flechitas hoy vs ayer ⬇⬇⬇
         const ayer = d.comparativaAyer ?? {};
@@ -866,18 +867,27 @@ async function cargarDashboard() {
 
 
         const hora = new Date().toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        if (lastUpdate) lastUpdate.textContent = `Actualizado: ${hora}`;
+        if (lastUpdate) lastUpdate.innerHTML = `<span class="live-dot" title="En vivo"></span>Actualizado: ${hora}`;
         if (kpiGrid) kpiGrid.style.opacity = '1';
         if (errorEl) errorEl.style.display = 'none';
+        _dashboardYaCargo = true;
     } catch (err) {
         console.error('Error al cargar dashboard:', err);
-        if (errorEl) {
-            document.getElementById('dashErrorMsg').textContent = `No se pudo obtener los datos: ${err.message}`;
-            errorEl.style.display = 'flex';
+        if (!_dashboardYaCargo) {
+            // Sin datos previos: pantalla de error con Reintentar
+            if (errorEl) {
+                document.getElementById('dashErrorMsg').textContent = `No se pudo obtener los datos: ${err.message}`;
+                errorEl.style.display = 'flex';
+            }
+            if (kpiGrid) kpiGrid.style.opacity = '0.3';
+        } else if (!silencioso) {
+            // Refresh manual fallido: se avisa sin tapar los datos viejos
+            if (typeof mostrarToast === 'function') mostrarToast('No se pudo actualizar el panel.', 'error');
         }
-        if (kpiGrid) kpiGrid.style.opacity = '0.3';
+        // Auto-refresh fallido: se conservan los datos viejos (el timestamp
+        // deja de avanzar y se nota que el feed está caído)
     } finally {
-        if (loading) loading.style.display = 'none';
+        if (mostrarLoading && loading) loading.style.display = 'none';
     }
 }
 function renderKpiDelta(elId, valorHoy, valorAyer, esMoneda) {
@@ -900,18 +910,25 @@ function renderKpiDelta(elId, valorHoy, valorAyer, esMoneda) {
 
     const fmt = v => esMoneda ? `$${Math.abs(v).toFixed(2)}` : Math.abs(v).toFixed(0);
 
+    let clase, nuevoHTML;
     if (Math.abs(diff) < 0.005) {
-        el.classList.add('neutro');
-        el.innerHTML = `<i data-lucide="minus"></i> Igual que ayer`;
+        clase = 'neutro';
+        nuevoHTML = `<i data-lucide="minus"></i> Igual que ayer`;
     } else if (diff > 0) {
-        el.classList.add('positivo');
-        el.innerHTML = `<i data-lucide="trending-up"></i> +${fmt(diff)} (${pct.toFixed(0)}%) vs ayer`;
+        clase = 'positivo';
+        nuevoHTML = `<i data-lucide="trending-up"></i> +${fmt(diff)} (${pct.toFixed(0)}%) vs ayer`;
     } else {
-        el.classList.add('negativo');
-        el.innerHTML = `<i data-lucide="trending-down"></i> -${fmt(diff)} (${Math.abs(pct).toFixed(0)}%) vs ayer`;
+        clase = 'negativo';
+        nuevoHTML = `<i data-lucide="trending-down"></i> -${fmt(diff)} (${Math.abs(pct).toFixed(0)}%) vs ayer`;
     }
+    el.classList.add(clase);
 
-    if (window.lucide) lucide.createIcons();
+    // Solo tocar el DOM si el contenido cambió (evita re-render innecesario)
+    if (window.lucide && el.dataset.delta !== nuevoHTML) {
+        el.dataset.delta = nuevoHTML;
+        el.innerHTML = nuevoHTML;
+        lucide.createIcons({ root: el });
+    }
 }
 
 function renderizarGraficos(d) {
@@ -1104,18 +1121,47 @@ function descargarBlob(blob, nombreArchivo) {
 }
 
 // ===== NAVEGACIÓN SIDEBAR =====
+const SECCIONES_INDEX = ['inicio', 'bitacora', 'cerrar-tickets', 'tarifas', 'reportes-venta'];
+let ignorarHashChange = false;
+
+// Lee la sección del location.hash si es válida Y el rol la puede ver
+function paginaDesdeHash() {
+    const pagina = (location.hash || '').replace(/^#\/?/, '');
+    if (!SECCIONES_INDEX.includes(pagina)) return null;
+
+    // Si el nav-item está oculto por permisos de rol, no entrar
+    const navItem = document.querySelector(`.nav-item[data-page="${pagina}"]`);
+    if (navItem && getComputedStyle(navItem).display === 'none') return null;
+
+    return pagina;
+}
+
 function navegarA(pagina, elemento) {
     document.querySelectorAll('.content').forEach(p => p.style.display = 'none');
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
 
+    // Sincronizar el hash para deep-links y back/forward (con guard anti-loop)
+    if (('#' + pagina) !== location.hash) {
+        ignorarHashChange = true;
+        location.hash = pagina;
+    }
+
     const pageTitle = document.getElementById('pageTitle');
+    const titulosSeccion = {
+        'inicio': 'Inicio',
+        'bitacora': 'Bitácora de Accesos',
+        'reportes-venta': 'Reportes de Venta',
+        'cerrar-tickets': 'Cerrar Tickets',
+        'tarifas': 'Tarifas'
+    };
+    if (typeof setTituloSeccion === 'function') setTituloSeccion(titulosSeccion[pagina] || '');
 
     if (pagina === 'inicio') {
         document.getElementById('pageInicio').style.display = '';
         pageTitle.innerHTML = '<i data-lucide="layout-dashboard"></i> Inicio';
         cargarDashboard();
         if (dashboardIntervalId) clearInterval(dashboardIntervalId);
-        dashboardIntervalId = setInterval(cargarDashboard, DASHBOARD_INTERVAL_MS);
+        dashboardIntervalId = setInterval(() => cargarDashboard(true), DASHBOARD_INTERVAL_MS);
     } else {
         if (dashboardIntervalId) {
             clearInterval(dashboardIntervalId);
@@ -1164,5 +1210,6 @@ function toggleSidebar() {
         overlay.classList.toggle('active', sidebar.classList.contains('open'));
     } else {
         sidebar.classList.toggle('collapsed');
+        localStorage.setItem('sidebar-mini', sidebar.classList.contains('collapsed') ? '1' : '0');
     }
 }

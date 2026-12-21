@@ -19,18 +19,31 @@ async function cargarConfigSitio() {
     }
 }
 
+// Título del tab: "{Sección} — {Nombre del sitio}".
+// La sección sale de <body data-seccion="…"> o de setTituloSeccion() (index cambia al navegar).
+function seccionTitulo() {
+    return window.__tituloSeccion || document.body?.dataset.seccion || '';
+}
+
+function setTituloSeccion(txt) {
+    window.__tituloSeccion = txt;
+    if (sitioConfig) {
+        document.title = txt ? `${txt} — ${sitioConfig.nombreComercial}` : `${sitioConfig.nombreComercial} — Control de Parqueo`;
+    }
+}
+
 function aplicarConfigSitio(cfg) {
     if (!cfg) return;
 
     // ── Título del navegador (tab) ──
-    document.title = cfg.nombreComercial + ' — Control de Parqueo';
+    const seccion = seccionTitulo();
+    document.title = seccion ? `${seccion} — ${cfg.nombreComercial}` : `${cfg.nombreComercial} — Control de Parqueo`;
 
     // ── Color primario (CSS variable) ──
-    if (cfg.colorPrimario) {
-        document.documentElement.style.setProperty('--brand-500', cfg.colorPrimario);
-        document.documentElement.style.setProperty('--brand-600', ajustarColor(cfg.colorPrimario, -20));
-        document.documentElement.style.setProperty('--brand-400', ajustarColor(cfg.colorPrimario, +20));
-    }
+    reaplicarColorPrimario();
+
+    // ── Tema claro/oscuro por default del sitio (si el usuario no eligió) ──
+    if (typeof setTemaDesdeSitio === 'function') setTemaDesdeSitio(cfg.temaUI);
 
     // ── Sidebar: nombre de la empresa ──
     const sidebarTitle = document.getElementById('sidebarTitle');
@@ -62,6 +75,17 @@ function aplicarConfigSitio(cfg) {
         const val = cfg[field];
         if (val !== undefined && val !== null) el.textContent = val;
     });
+}
+
+// Aplica colorPrimario del sitio a las variables brand.
+// En tema claro el brand-400 se usa para texto → va más oscuro (-20);
+// en oscuro va más claro (+20). Se re-llama al cambiar de tema.
+function reaplicarColorPrimario() {
+    if (!sitioConfig?.colorPrimario) return;
+    const esClaro = document.documentElement.dataset.theme !== 'oscuro';
+    document.documentElement.style.setProperty('--brand-500', sitioConfig.colorPrimario);
+    document.documentElement.style.setProperty('--brand-600', ajustarColor(sitioConfig.colorPrimario, -20));
+    document.documentElement.style.setProperty('--brand-400', ajustarColor(sitioConfig.colorPrimario, esClaro ? -20 : +20));
 }
 
 // Oscurece o aclara un color hex en N puntos (simple, sin dependencias)
