@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dispositivos — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261228"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261228">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261228">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261228">
+    <script src="/visitas/vendor/lucide.min.js?v=20261228"></script>
+    <script src="/visitas/js/site-config.js?v=20261228"></script>
+    <script src="/visitas/js/layout.js?v=20261228"></script>
+    <script src="/visitas/js/ui.js?v=20261228"></script>
+    <style>
+        .disp-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 16px;
+            align-items: start;
+        }
+
+        .disp-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .disp-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-default);
+            padding-bottom: 10px;
+        }
+
+        .disp-icon {
+            width: 36px; height: 36px;
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            background: var(--info-dim);
+            color: var(--brand-400);
+        }
+        .disp-icon i { width: 18px; height: 18px; }
+
+        .disp-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0; }
+        .disp-sub { font-size: 11px; color: var(--text-tertiary); margin: 1px 0 0; font-family: 'Courier New', monospace; }
+
+        .disp-flags {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .flag-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            color: var(--text-secondary);
+            background: var(--surface-1);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius);
+            padding: 5px 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .flag-chip input { accent-color: var(--brand-500); margin: 0; }
+        .flag-chip:has(input:checked) { color: var(--text-primary); border-color: var(--brand-500); }
+
+        .badge-tipo { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: var(--radius-full); }
+        .badge-activo { background: var(--success-dim); color: var(--success-text); }
+        .badge-inactivo { background: var(--danger-dim); color: var(--danger-text); }
+
+        .perm-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .perm-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .perm-table th {
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--text-tertiary);
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-default);
+        }
+        .perm-table th.center, .perm-table td.center { text-align: center; }
+        .perm-table td {
+            padding: 6px 10px;
+            border-bottom: 1px solid var(--border-default);
+            color: var(--text-primary);
+        }
+        .perm-table tr:last-child td { border-bottom: none; }
+        .perm-table input[type="checkbox"] { accent-color: var(--brand-500); width: 16px; height: 16px; }
+        .perm-table tr.dirty td { background: var(--warning-dim); }
+
+        .mac-input {
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            letter-spacing: .03em;
+        }
+    </style>
+</head>
+<body data-page="dispositivos" data-seccion="Dispositivos">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo" id="sidebarLogoBox">
+                <i data-lucide="building-2" style="width:28px;height:28px;color:var(--brand-500);"></i>
+            </div>
+            <div class="sidebar-brand">
+                <h1 class="sidebar-title" id="sidebarTitle" data-sitio-field="nombreComercial">PARQUEO IOT</h1>
+                <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
+            </div>
+        </div>
+        <nav class="sidebar-nav"></nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <span class="user-icon"><i data-lucide="user-circle"></i></span>
+                <div class="user-info">
+                    <span class="user-name" id="sidebarUserName">Usuario</span>
+                    <span class="user-role" id="sidebarUserRole">Rol</span>
+                </div>
+            </div>
+            <button class="btn-sidebar-logout" onclick="cerrarSesion()"
+                    style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                <i data-lucide="log-out" style="width:16px;height:16px;"></i> Salir
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <header class="top-header">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()">
+                <i data-lucide="menu"></i>
+            </button>
+            <h2 class="page-title" style="display:flex;align-items:center;gap:8px;">
+                <i data-lucide="tablet-smartphone"></i> Dispositivos
+            </h2>
+            <div class="header-right">
+                <div class="header-clock">
+                    <span id="fechaActual"></span>
+                    <span id="horaActual" class="hora"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- ═══ MATRIZ DE PERMISOS POR ROL ═══ -->
+            <div class="perm-card">
+                <div class="disp-card-header" style="border:none;padding-bottom:0;margin-bottom:8px;">
+                    <div class="disp-icon"><i data-lucide="shield-check"></i></div>
+                    <div style="flex:1;">
+                        <p class="disp-title">Permisos por rol en la app</p>
+                        <p class="disp-sub" style="font-family:inherit;">Qué puede hacer cada rol. ADMINISTRADOR siempre tiene todo. Se combinan con las capacidades de cada dispositivo.</p>
+                    </div>
+                    <button class="btn btn-primary" id="btnGuardarPermisos" onclick="guardarPermisos()"
+                            style="display:flex;align-items:center;gap:6px;">
+                        <i data-lucide="save" style="width:15px;"></i> Guardar permisos
+                    </button>
+                </div>
+                <div class="table-container" style="overflow-x:auto;">
+                    <table class="perm-table">
+                        <thead>
+                            <tr>
+                                <th>Acción</th>
+                                <th class="center" style="width:90px;">OPERADOR</th>
+                                <th class="center" style="width:90px;">CAJA</th>
+                                <th class="center" style="width:90px;">ADMIN</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyPermisos"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ═══ DISPOSITIVOS ═══ -->
+            <div class="perm-card">
+                <div class="disp-card-header" style="border:none;padding-bottom:0;margin-bottom:8px;">
+                    <div class="disp-icon"><i data-lucide="printer"></i></div>
+                    <div style="flex:1;">
+                        <p class="disp-title">Handhelds y estaciones</p>
+                        <p class="disp-sub" style="font-family:inherit;" id="contadorDisp">Cargando…</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="cargarDispositivos()"
+                            style="display:flex;align-items:center;gap:6px;">
+                        <i data-lucide="refresh-cw" style="width:15px;"></i> Recargar
+                    </button>
+                </div>
+                <div class="disp-grid" id="gridDispositivos"></div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════
+        // ESTADO
+        // ═══════════════════════════════════════════════════
+        const API = '/api/dispositivos';
+        let operador = null;
+        let dispositivos = [];
+        let permisos = [];          // matriz original (para detectar cambios)
+
+        const FLAGS = [
+            ['permiteEntrada',       'Entrada'],
+            ['permiteSalida',        'Salida'],
+            ['permiteCobro',         'Cobro'],
+            ['permiteRecarga',       'Recarga'],
+            ['permiteReimpresion',   'Reimpresión'],
+            ['permiteTicketPerdido', 'Ticket perdido'],
+            ['permiteCortes',        'Cortes']
+        ];
+
+        // ═══════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════
+        document.addEventListener('DOMContentLoaded', () => {
+            operador = inicializarLayout();
+            if (!operador) return;
+
+            cargarConfigSitio();
+            actualizarReloj();
+            setInterval(actualizarReloj, 1000);
+            cargarPermisos();
+            cargarDispositivos();
+            lucide.createIcons();
+        });
+
+        function actualizarReloj() {
+            const now = new Date();
+            document.getElementById('fechaActual').textContent =
+                now.toLocaleDateString('es-GT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('horaActual').textContent =
+                now.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        // ═══════════════════════════════════════════════════
+        // PERMISOS POR ROL
+        // ═══════════════════════════════════════════════════
+        async function cargarPermisos() {
+            const tbody = document.getElementById('tbodyPermisos');
+            tbody.innerHTML = filasSkeleton(4);
+            try {
+                const res = await fetch(`${API}/permisos`);
+                const data = await res.json();
+                if (!data.exitoso) {
+                    tbody.innerHTML = filaVacia(4, 'alert-circle', 'No se pudo cargar', data.mensaje);
+                    refrescarIconos(tbody);
+                    return;
+                }
+                permisos = data.data || [];
+                renderPermisos();
+            } catch {
+                tbody.innerHTML = filaVacia(4, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa');
+                refrescarIconos(tbody);
+            }
+        }
+
+        function renderPermisos() {
+            const tbody = document.getElementById('tbodyPermisos');
+            if (permisos.length === 0) {
+                tbody.innerHTML = filaVacia(4, 'shield-check', 'Sin matriz de permisos', 'El sitio no tiene IOT_PermisosApp configurado');
+                refrescarIconos(tbody);
+                return;
+            }
+            tbody.innerHTML = permisos.map((p, i) => `
+                <tr id="perm-row-${i}">
+                    <td><strong>${p.accion}</strong> <span style="color:var(--text-tertiary);font-size:11px;">${p.descripcion || ''}</span></td>
+                    <td class="center"><input type="checkbox" id="perm-op-${i}" ${p.permiteOperador ? 'checked' : ''} onchange="marcarPermiso(${i})"></td>
+                    <td class="center"><input type="checkbox" id="perm-cj-${i}" ${p.permiteCaja ? 'checked' : ''} onchange="marcarPermiso(${i})"></td>
+                    <td class="center"><input type="checkbox" checked disabled title="Administrador siempre habilitado"></td>
+                </tr>`).join('');
+        }
+
+        function marcarPermiso(i) {
+            const p = permisos[i];
+            const dirty = document.getElementById(`perm-op-${i}`).checked !== p.permiteOperador
+                       || document.getElementById(`perm-cj-${i}`).checked !== p.permiteCaja;
+            document.getElementById(`perm-row-${i}`).classList.toggle('dirty', dirty);
+        }
+
+        async function guardarPermisos() {
+            const cambios = permisos.map((p, i) => ({
+                accion: p.accion,
+                permiteOperador: document.getElementById(`perm-op-${i}`).checked,
+                permiteCaja: document.getElementById(`perm-cj-${i}`).checked,
+                idx: i
+            })).filter((c, i) =>
+                c.permiteOperador !== permisos[i].permiteOperador ||
+                c.permiteCaja !== permisos[i].permiteCaja
+            );
+
+            if (cambios.length === 0) {
+                mostrarToast('No hay cambios por guardar.', 'info');
+                return;
+            }
+
+            const btn = document.getElementById('btnGuardarPermisos');
+            btn.disabled = true;
+            let ok = 0, fallos = 0;
+            for (const c of cambios) {
+                try {
+                    const res = await fetch(`${API}/permisos/${encodeURIComponent(c.accion)}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accion: c.accion, permiteOperador: c.permiteOperador, permiteCaja: c.permiteCaja })
+                    });
+                    const data = await res.json();
+                    if (res.ok && data.exitoso) {
+                        ok++;
+                        permisos[c.idx].permiteOperador = c.permiteOperador;
+                        permisos[c.idx].permiteCaja = c.permiteCaja;
+                        document.getElementById(`perm-row-${c.idx}`).classList.remove('dirty');
+                    } else fallos++;
+                } catch { fallos++; }
+            }
+            btn.disabled = false;
+            mostrarToast(
+                fallos === 0 ? `✓ ${ok} permisos actualizados` : `⚠ ${ok} guardados, ${fallos} fallaron`,
+                fallos === 0 ? 'success' : 'warning'
+            );
+        }
+
+        // ═══════════════════════════════════════════════════
+        // DISPOSITIVOS
+        // ═══════════════════════════════════════════════════
+        async function cargarDispositivos() {
+            const grid = document.getElementById('gridDispositivos');
+            grid.innerHTML = htmlEstadoVacio('loader-2', 'Cargando dispositivos…', '');
+            refrescarIconos(grid);
+            try {
+                const res = await fetch(API);
+                const data = await res.json();
+                if (!data.exitoso) {
+                    grid.innerHTML = htmlEstadoVacio('alert-circle', 'No se pudieron cargar', data.mensaje);
+                    refrescarIconos(grid);
+                    return;
+                }
+                dispositivos = data.data || [];
+                document.getElementById('contadorDisp').textContent =
+                    `${dispositivos.length} dispositivos registrados`;
+                renderDispositivos();
+            } catch {
+                grid.innerHTML = htmlEstadoVacio('wifi-off', 'Error de conexión', 'Verifica que la API esté activa e intenta de nuevo');
+                refrescarIconos(grid);
+            }
+        }
+
+        function renderDispositivos() {
+            const grid = document.getElementById('gridDispositivos');
+            if (dispositivos.length === 0) {
+                grid.innerHTML = htmlEstadoVacio('tablet-smartphone', 'Sin dispositivos', 'Los handhelds se registran solos al abrir la app');
+                refrescarIconos(grid);
+                return;
+            }
+
+            grid.innerHTML = dispositivos.map(d => `
+                <div class="disp-card">
+                    <div class="disp-card-header">
+                        <div class="disp-icon"><i data-lucide="tablet-smartphone"></i></div>
+                        <div style="flex:1;min-width:0;">
+                            <p class="disp-title">${d.nombreDispositivo || d.idDispositivo}</p>
+                            <p class="disp-sub">${d.idDispositivo} · ${d.tipoDispositivo}${d.macAddress ? ' · ' + d.macAddress : ''}</p>
+                        </div>
+                        <span class="badge-tipo ${d.activo ? 'badge-activo' : 'badge-inactivo'}">${d.activo ? 'Activo' : 'Inactivo'}</span>
+                    </div>
+
+                    <div class="form-group" style="margin:0;">
+                        <label for="mac-${d.id}">MAC impresora térmica</label>
+                        <input type="text" id="mac-${d.id}" class="mac-input" maxlength="17"
+                               placeholder="AA:BB:CC:DD:EE:FF" value="${d.macImpresora || ''}">
+                    </div>
+
+                    <div>
+                        <label style="display:block;font-size:11px;color:var(--text-tertiary);margin-bottom:6px;">
+                            Capacidades en la app (se suman al permiso del rol)
+                        </label>
+                        <div class="disp-flags">
+                            ${FLAGS.map(([key, label]) => `
+                                <label class="flag-chip">
+                                    <input type="checkbox" id="flag-${d.id}-${key}" ${d[key] ? 'checked' : ''}>
+                                    ${label}
+                                </label>`).join('')}
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" id="btn-${d.id}" onclick="guardarDispositivo(${d.id})"
+                            style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                        <i data-lucide="save" style="width:15px;"></i> Guardar
+                    </button>
+                </div>`).join('');
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function guardarDispositivo(id) {
+            const d = dispositivos.find(x => x.id === id);
+            if (!d) return;
+
+            const payload = { idDispositivo: d.idDispositivo };
+            payload.macImpresora = document.getElementById(`mac-${id}`).value.trim().toUpperCase();
+            FLAGS.forEach(([key]) => {
+                payload[key] = document.getElementById(`flag-${id}-${key}`).checked;
+            });
+
+            const btn = document.getElementById(`btn-${id}`);
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API}/${encodeURIComponent(d.idDispositivo)}/config`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (res.ok && data.exitoso) {
+                    mostrarToast(`✓ ${d.idDispositivo} actualizado`, 'success');
+                    d.macImpresora = payload.macImpresora || null;
+                    FLAGS.forEach(([key]) => d[key] = payload[key]);
+                } else {
+                    mostrarToast(data.mensaje || 'No se pudo guardar', 'error');
+                }
+            } catch {
+                mostrarToast('Error de conexión al guardar', 'error');
+            }
+            btn.disabled = false;
+        }
+    </script>
+</body>
+</html>

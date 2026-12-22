@@ -19,6 +19,7 @@ const MENU_ITEMS = [
     { id: 'tarjetas',       texto: 'Tarjetas de Acceso',  icono: 'credit-card',        clase: 'admin-only',       href: '/visitas/tarjetas.html' },
     { id: 'tarjetas-recargables', texto: 'Tarjetas Prepago', icono: 'wallet',          clase: 'admin-only',       href: '/visitas/tarjetas-recargables.html' },
     { id: 'descuentos',     texto: 'Descuentos',          icono: 'badge-percent',      clase: 'admin-only',       href: '/visitas/descuentos.html' },
+    { id: 'dispositivos',   texto: 'Dispositivos',        icono: 'tablet-smartphone',  clase: 'admin-only',       href: '/visitas/dispositivos.html' },
     { id: 'monitoreo',      texto: 'Monitoreo',           icono: 'activity',           clase: 'monitoreo-admin',  href: '/visitas/monitoreo.html' },
     { id: 'asistencia',     texto: 'Asistencia',          icono: 'bell-ring',          clase: 'caja-admin',       href: '/visitas/asistencia.html' }
 ];
@@ -28,6 +29,7 @@ const PAGINA_ROLES = {
     'tarjetas':   ['ADMINISTRADOR'],
     'tarjetas-recargables': ['ADMINISTRADOR'],
     'descuentos': ['ADMINISTRADOR'],
+    'dispositivos': ['ADMINISTRADOR'],
     'monitoreo':  ['ADMINISTRADOR', 'MONITOREO'],
     'asistencia': ['ADMINISTRADOR', 'CAJA']
 };

@@ -219,6 +219,19 @@ return Ok(new ApiResponse<XxxResponse>
   `ObtenerEspaciosDisponibles`, `ConsultarConsecutivos`,
   `CrearTicketExtraviado`, `CrearTicketExtraviadoPesado`,
   `RegistrarApertura`, `RegistrarCierre`, `ListarTodosLosTiposLog`.
+- **Permisos dinámicos (2026-12-22):** `IOT_Dispositivos` tiene
+  `MacImpresora` + 7 flags `Permite*` (Entrada/Salida/Cobro/Recarga/
+  Reimpresion/TicketPerdido/Cortes, default 1) y `IOT_PermisosApp` la
+  matriz Acción×Rol (`PermiteOperador/Caja/Admin` — admin siempre 1).
+  SPs: `ObtenerDispositivo` y `ListarDispositivos` devuelven esas
+  columnas; `ObtenerPermisosApp`, `ActualizarConfigDispositivo` (params
+  NULL = conservan; MAC '' = sin impresora) y `ActualizarPermisoApp`
+  (no toca PermiteAdmin). `DispositivosController` expone
+  `GET api/dispositivos`, `PUT api/dispositivos/{id}/config`,
+  `GET api/dispositivos/permisos`, `PUT api/dispositivos/permisos/{accion}`;
+  página admin `dispositivos.html`. La app Android los consume directo
+  por JDBC (`PermisosManager`/`DispositivoManager`, permiso efectivo =
+  rol ∩ dispositivo).
 
 ## 5. Checklist para agregar una funcionalidad nueva
 
