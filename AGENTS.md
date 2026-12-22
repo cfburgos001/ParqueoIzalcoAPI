@@ -205,8 +205,14 @@ return Ok(new ApiResponse<XxxResponse>
   debita `MIN(saldo,total)` dentro de su transacción y fuerza
   `OperationType=4` ("Tarjeta Recargable") si hubo débito.
   `AplicarDescuento` rechaza tickets TR. Las RECARGAS entran efectivo a
-  caja sin ser pago de ticket — **sumarlas al corte/Reporte Z** (pendiente
-  en ese módulo; el ledger ya guarda método/operador/dispositivo).
+  caja sin ser pago de ticket — `IOT_sp_GenerarReporteX` y
+  `IOT_sp_RegistrarCierre` ya las devuelven como columnas extra al final
+  (`CantidadRecargas`, `MontoRecargasEfectivo`, `MontoRecargasTarjeta`,
+  `MontoRecargas`) filtradas por dispositivo y turno; `MontoTotal` sigue
+  siendo solo tickets. Persistidas en `IOT_AperturaCierre.MontoRecargas`/
+  `CantidadRecargas` (columnas nuevas, NULL en cortes viejos). La app las
+  lee tolerante y las imprime como línea "Recargas Tarjeta" en el ticket
+  de cierre/Reporte X.
 - **Config/Varios:** `ObtenerConfigSitio`, `ActualizarConfigSitio`,
   `ListarDispositivos`, `RegistrarDispositivo`, `ObtenerDispositivo`,
   `ListarOperadores`, `CrearOperador`, `ListarTarifas`, `ActualizarTarifa`,
