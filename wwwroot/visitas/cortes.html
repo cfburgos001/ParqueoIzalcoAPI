@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cortes de Caja — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261229"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261229">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261229">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261229">
+    <script src="/visitas/vendor/lucide.min.js?v=20261229"></script>
+    <script src="/visitas/js/site-config.js?v=20261229"></script>
+    <script src="/visitas/js/layout.js?v=20261229"></script>
+    <script src="/visitas/js/ui.js?v=20261229"></script>
+    <style>
+        .cortes-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .cortes-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-default);
+            padding-bottom: 12px;
+        }
+
+        .cortes-icon {
+            width: 40px; height: 40px;
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            background: var(--info-dim);
+            color: var(--brand-400);
+        }
+        .cortes-icon i { width: 20px; height: 20px; }
+
+        .cortes-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0; }
+        .cortes-sub { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 0; }
+
+        .filtros {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            align-items: end;
+        }
+
+        .badge-tipo { font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: var(--radius-full); white-space: nowrap; }
+        .badge-apertura  { background: var(--success-dim); color: var(--success-text); }
+        .badge-cierre    { background: var(--surface-3, var(--surface-1)); color: var(--text-secondary); }
+        .badge-reportex  { background: var(--info-dim); color: var(--brand-400); }
+        .badge-abierto   { background: var(--warning-dim); color: var(--warning-text); }
+
+        .mono { font-family: 'Courier New', monospace; }
+        .num { text-align: right; font-family: 'Courier New', monospace; }
+
+        .rx-resumen {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 12px 0;
+        }
+        .rx-kpi {
+            background: var(--surface-1);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius);
+            padding: 12px;
+            text-align: center;
+        }
+        .rx-kpi .k { font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .04em; }
+        .rx-kpi .v { font-size: 20px; font-weight: 800; color: var(--text-primary); font-family: 'Courier New', monospace; margin-top: 4px; }
+        .rx-kpi.destacado .v { color: var(--brand-400); }
+
+        .rx-detalle {
+            background: var(--surface-1);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius);
+            padding: 10px 12px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            max-height: 160px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+        }
+
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .modal {
+            background: var(--surface-2); border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg); padding: 24px; width: 92%;
+            max-width: 620px; max-height: 85vh; overflow-y: auto;
+        }
+        .modal h3 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); display:flex; align-items:center; gap:8px; }
+        .modal .modal-sub { font-size: 12px; color: var(--text-tertiary); margin-bottom: 12px; }
+    </style>
+</head>
+<body data-page="cortes" data-seccion="Cortes de Caja">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo" id="sidebarLogoBox">
+                <i data-lucide="building-2" style="width:28px;height:28px;color:var(--brand-500);"></i>
+            </div>
+            <div class="sidebar-brand">
+                <h1 class="sidebar-title" id="sidebarTitle" data-sitio-field="nombreComercial">PARQUEO IOT</h1>
+                <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
+            </div>
+        </div>
+        <nav class="sidebar-nav"></nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <span class="user-icon"><i data-lucide="user-circle"></i></span>
+                <div class="user-info">
+                    <span class="user-name" id="sidebarUserName">Usuario</span>
+                    <span class="user-role" id="sidebarUserRole">Rol</span>
+                </div>
+            </div>
+            <button class="btn-sidebar-logout" onclick="cerrarSesion()"
+                    style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                <i data-lucide="log-out" style="width:16px;height:16px;"></i> Salir
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <header class="top-header">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()">
+                <i data-lucide="menu"></i>
+            </button>
+            <h2 class="page-title" style="display:flex;align-items:center;gap:8px;">
+                <i data-lucide="calculator"></i> Cortes de Caja
+            </h2>
+            <div class="header-right">
+                <div class="header-clock">
+                    <span id="fechaActual"></span>
+                    <span id="horaActual" class="hora"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+
+            <!-- ═══ FILTROS + REPORTE X ═══ -->
+            <div class="cortes-card">
+                <div class="cortes-card-header">
+                    <div class="cortes-icon"><i data-lucide="filter"></i></div>
+                    <div>
+                        <p class="cortes-title">Historial de turnos</p>
+                        <p class="cortes-sub">Aperturas, cierres y reportes X registrados por dispositivo</p>
+                    </div>
+                </div>
+                <div class="filtros">
+                    <div class="form-group" style="margin:0;">
+                        <label for="f-desde">Desde</label>
+                        <input type="date" id="f-desde">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="f-hasta">Hasta</label>
+                        <input type="date" id="f-hasta">
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label for="f-dispositivo">Dispositivo</label>
+                        <select id="f-dispositivo"><option value="">Todos</option></select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="btn btn-primary" onclick="cargarCierres()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">
+                            <i data-lucide="search" style="width:15px;"></i> Buscar
+                        </button>
+                        <button class="btn btn-secondary" onclick="mostrarReporteX()" title="Reporte X del turno abierto"
+                                style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                            <i data-lucide="printer" style="width:15px;"></i> Reporte X
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ═══ TABLA HISTORIAL ═══ -->
+            <div class="cortes-card">
+                <div class="cortes-card-header">
+                    <div class="cortes-icon"><i data-lucide="clipboard-list"></i></div>
+                    <div>
+                        <p class="cortes-title">Registros</p>
+                        <p class="cortes-sub" id="contadorCierres">—</p>
+                    </div>
+                </div>
+                <div class="table-container" style="overflow-x:auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Tipo</th>
+                                <th>Operador</th>
+                                <th>Dispositivo</th>
+                                <th style="text-align:right;">Vehículos</th>
+                                <th style="text-align:right;">Dentro</th>
+                                <th style="text-align:right;">Cobrado</th>
+                                <th style="text-align:right;">Recargas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyCierres"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL REPORTE X -->
+    <div class="modal-overlay" id="modalReporteX" style="display:none;">
+        <div class="modal">
+            <h3><i data-lucide="printer" style="width:18px;color:var(--brand-400);"></i> Reporte X — turno abierto</h3>
+            <p class="modal-sub" id="rx-sub">—</p>
+            <div class="rx-resumen" id="rx-resumen"></div>
+            <label style="font-size:11px;color:var(--text-tertiary);display:block;margin-bottom:4px;">Vehículos dentro al momento del corte</label>
+            <div class="rx-detalle" id="rx-detalle">—</div>
+            <div style="display:flex;gap:10px;margin-top:16px;">
+                <button class="btn btn-secondary" onclick="cerrarModal('modalReporteX')" style="flex:1;">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_CIERRES = '/api/cierres';
+        const API_DISP = '/api/dispositivos';
+        let operador = null;
+        let cierres = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            operador = inicializarLayout();
+            if (!operador) return;
+
+            cargarConfigSitio();
+            actualizarReloj();
+            setInterval(actualizarReloj, 1000);
+            cargarDispositivos();
+            cargarCierres();
+            lucide.createIcons();
+        });
+
+        function actualizarReloj() {
+            const now = new Date();
+            document.getElementById('fechaActual').textContent =
+                now.toLocaleDateString('es-GT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('horaActual').textContent =
+                now.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        const fmt$ = v => v == null ? '—' : '$' + Number(v).toFixed(2);
+        const fmtFecha = iso => {
+            const d = new Date(iso);
+            return d.toLocaleDateString('es-GT', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' +
+                   d.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' });
+        };
+
+        async function cargarDispositivos() {
+            try {
+                const res = await fetch(API_DISP);
+                const data = await res.json();
+                if (!data.exitoso) return;
+                const sel = document.getElementById('f-dispositivo');
+                (data.data || []).forEach(d => {
+                    sel.innerHTML += `<option value="${d.idDispositivo}">${d.nombreDispositivo || d.idDispositivo}</option>`;
+                });
+            } catch { /* sin dispositivos, filtro queda en "Todos" */ }
+        }
+
+        async function cargarCierres() {
+            const tbody = document.getElementById('tbodyCierres');
+            tbody.innerHTML = filasSkeleton(8);
+            try {
+                const params = new URLSearchParams();
+                const desde = document.getElementById('f-desde').value;
+                const hasta = document.getElementById('f-hasta').value;
+                const disp = document.getElementById('f-dispositivo').value;
+                if (desde) params.set('desde', desde);
+                if (hasta) params.set('hasta', hasta);
+                if (disp) params.set('dispositivo', disp);
+
+                const res = await fetch(`${API_CIERRES}?${params}`);
+                const data = await res.json();
+                if (!data.exitoso) {
+                    tbody.innerHTML = filaVacia(8, 'alert-circle', 'No se pudo cargar', data.mensaje);
+                    refrescarIconos(tbody);
+                    return;
+                }
+                cierres = data.data || [];
+                document.getElementById('contadorCierres').textContent = `${cierres.length} registros`;
+                renderCierres();
+            } catch {
+                tbody.innerHTML = filaVacia(8, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa');
+                refrescarIconos(tbody);
+            }
+        }
+
+        function renderCierres() {
+            const tbody = document.getElementById('tbodyCierres');
+            if (cierres.length === 0) {
+                tbody.innerHTML = filaVacia(8, 'clipboard-list', 'Sin registros', 'Ajusta los filtros o espera al primer corte');
+                refrescarIconos(tbody);
+                return;
+            }
+            tbody.innerHTML = cierres.map(c => {
+                const badge = c.tipoOperacion === 'APERTURA'
+                    ? `<span class="badge-tipo badge-apertura">APERTURA</span>`
+                    : c.tipoOperacion === 'REPORTE_X'
+                        ? `<span class="badge-tipo badge-reportex">REPORTE X</span>`
+                        : `<span class="badge-tipo badge-cierre">CIERRE</span>`;
+                const abierto = c.turnoAbierto ? ' <span class="badge-tipo badge-abierto">ABIERTO</span>' : '';
+                const recargas = c.cantidadRecargas ? `${c.cantidadRecargas} × ${fmt$(c.montoRecargas)}` : '—';
+                return `<tr>
+                    <td class="mono">${fmtFecha(c.fechaOperacion)}</td>
+                    <td>${badge}${abierto}</td>
+                    <td>${c.nombreOperador || '—'}</td>
+                    <td class="mono">${c.idDispositivo}</td>
+                    <td class="num">${c.cantidadVehiculos ?? '—'}</td>
+                    <td class="num">${c.vehiculosDentro ?? '—'}</td>
+                    <td class="num">${fmt$(c.montoTotalCobrado)}</td>
+                    <td class="num">${recargas}</td>
+                </tr>`;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        // ═════════ REPORTE X EN VIVO ═════════
+        async function mostrarReporteX() {
+            const disp = document.getElementById('f-dispositivo').value;
+            if (!disp) {
+                mostrarToast('Selecciona un dispositivo para su Reporte X.', 'info');
+                return;
+            }
+            try {
+                const res = await fetch(`${API_CIERRES}/reporte-x`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        idOperador: operador.id ?? operador.Id ?? operador.idOperador ?? 0,
+                        nombreOperador: operador.nombreCompleto,
+                        idDispositivo: disp
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || data.data?.mensaje || 'No hay turno abierto en ese dispositivo', 'error');
+                    return;
+                }
+
+                const r = data.data;
+                document.getElementById('rx-sub').textContent =
+                    `${disp} · apertura ${r.fechaApertura ? fmtFecha(r.fechaApertura) : '—'} · generado ${fmtFecha(r.fechaOperacion)}`;
+
+                document.getElementById('rx-resumen').innerHTML = `
+                    <div class="rx-kpi destacado"><div class="k">Cobrado tickets</div><div class="v">${fmt$(r.montoTotal)}</div></div>
+                    <div class="rx-kpi"><div class="k">Tickets cobrados</div><div class="v">${r.cantidadVehiculos}</div></div>
+                    <div class="rx-kpi"><div class="k">Vehículos dentro</div><div class="v">${r.vehiculosDentro}</div></div>
+                    <div class="rx-kpi destacado"><div class="k">Recargas tarjeta</div><div class="v">${fmt$(r.montoRecargas)}</div></div>
+                    <div class="rx-kpi"><div class="k">N° recargas</div><div class="v">${r.cantidadRecargas}</div></div>
+                    <div class="rx-kpi"><div class="k">Efec. ${fmt$(r.montoRecargasEfectivo)} · Tjt. ${fmt$(r.montoRecargasTarjeta)}</div><div class="v" style="font-size:12px;">desglose recargas</div></div>
+                    <div class="rx-kpi" style="grid-column:1/-1;"><div class="k">Total en caja (tickets + recargas)</div><div class="v">${fmt$((r.montoTotal || 0) + (r.montoRecargas || 0))}</div></div>`;
+
+                let detalle = 'Sin vehículos dentro.';
+                try {
+                    const lista = JSON.parse(r.vehiculosDetalle || '[]');
+                    if (lista.length) {
+                        detalle = lista.map(v =>
+                            `${(v.Placa || '').padEnd(12)} ${(v.TipoVehiculo || '').padEnd(3)} ${v.Pagado ? 'PAGADO' : 'dentro'}  ${fmt$(v.Monto)}`
+                        ).join('\n');
+                    }
+                } catch { detalle = r.vehiculosDetalle || '—'; }
+                document.getElementById('rx-detalle').textContent = detalle;
+
+                document.getElementById('modalReporteX').style.display = 'flex';
+                if (window.lucide) lucide.createIcons();
+                cargarCierres(); // el SP registra el REPORTE_X — refresca historial
+            } catch {
+                mostrarToast('Error de conexión al generar el reporte', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

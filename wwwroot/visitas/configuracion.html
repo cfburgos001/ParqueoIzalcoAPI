@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Configuración — Control de Parqueo</title>
+    <link rel="icon" type="image/svg+xml" href="/visitas/assets/favicon.svg">
+    <script src="/visitas/js/tema.js?v=20261229"></script>
+    <link rel="stylesheet" href="/visitas/css/fonts.css?v=20261229">
+    <link rel="stylesheet" href="/visitas/css/visitas.css?v=20261229">
+    <link rel="stylesheet" href="/visitas/css/layout.css?v=20261229">
+    <script src="/visitas/vendor/lucide.min.js?v=20261229"></script>
+    <script src="/visitas/js/site-config.js?v=20261229"></script>
+    <script src="/visitas/js/layout.js?v=20261229"></script>
+    <script src="/visitas/js/ui.js?v=20261229"></script>
+    <style>
+        .cfg-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            align-items: start;
+        }
+        @media (max-width: 1024px) { .cfg-grid { grid-template-columns: 1fr; } }
+
+        .cfg-card {
+            background: var(--surface-2);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .cfg-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border-default);
+            padding-bottom: 12px;
+        }
+
+        .cfg-icon {
+            width: 40px; height: 40px;
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            background: var(--info-dim);
+            color: var(--brand-400);
+        }
+        .cfg-icon i { width: 20px; height: 20px; }
+
+        .cfg-title { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 0; }
+        .cfg-sub { font-size: 12px; color: var(--text-tertiary); margin: 2px 0 0; }
+
+        .cfg-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .cfg-row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+        .logo-preview {
+            width: 100%; height: 110px;
+            border: 1px dashed var(--border-default);
+            border-radius: var(--radius);
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden;
+            background: var(--surface-1);
+        }
+        .logo-preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+        .logo-preview span { font-size: 11px; color: var(--text-tertiary); }
+
+        .color-row { display: flex; align-items: center; gap: 10px; }
+        .color-row input[type="color"] {
+            width: 42px; height: 36px; padding: 2px;
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius); cursor: pointer;
+            background: var(--surface-1);
+        }
+    </style>
+</head>
+<body data-page="configuracion" data-seccion="Configuración">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo" id="sidebarLogoBox">
+                <i data-lucide="building-2" style="width:28px;height:28px;color:var(--brand-500);"></i>
+            </div>
+            <div class="sidebar-brand">
+                <h1 class="sidebar-title" id="sidebarTitle" data-sitio-field="nombreComercial">PARQUEO IOT</h1>
+                <p class="sidebar-subtitle" id="sidebarSubtitle" data-sitio-field="slogan">Sistema de Parqueo</p>
+            </div>
+        </div>
+        <nav class="sidebar-nav"></nav>
+        <div class="sidebar-footer">
+            <div class="sidebar-user">
+                <span class="user-icon"><i data-lucide="user-circle"></i></span>
+                <div class="user-info">
+                    <span class="user-name" id="sidebarUserName">Usuario</span>
+                    <span class="user-role" id="sidebarUserRole">Rol</span>
+                </div>
+            </div>
+            <button class="btn-sidebar-logout" onclick="cerrarSesion()"
+                    style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                <i data-lucide="log-out" style="width:16px;height:16px;"></i> Salir
+            </button>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <header class="top-header">
+            <button class="btn-toggle-sidebar" onclick="toggleSidebar()">
+                <i data-lucide="menu"></i>
+            </button>
+            <h2 class="page-title" style="display:flex;align-items:center;gap:8px;">
+                <i data-lucide="settings"></i> Configuración del sitio
+            </h2>
+            <div class="header-right">
+                <div class="header-clock">
+                    <span id="fechaActual"></span>
+                    <span id="horaActual" class="hora"></span>
+                </div>
+            </div>
+        </header>
+
+        <main class="content">
+            <div class="cfg-grid">
+
+                <!-- ═══ COLUMNA IZQUIERDA ═══ -->
+                <div style="display:flex;flex-direction:column;gap:16px;">
+
+                    <div class="cfg-card">
+                        <div class="cfg-card-header">
+                            <div class="cfg-icon"><i data-lucide="building-2"></i></div>
+                            <div>
+                                <p class="cfg-title">Identidad del negocio</p>
+                                <p class="cfg-sub">Se usa en el sidebar, tickets e impresiones</p>
+                            </div>
+                        </div>
+
+                        <div class="cfg-row2">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-nombre">Nombre comercial *</label>
+                                <input type="text" id="f-nombre" maxlength="200">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-razon">Razón social *</label>
+                                <input type="text" id="f-razon" maxlength="200">
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="f-slogan">Slogan</label>
+                            <input type="text" id="f-slogan" maxlength="300" placeholder="Ej: Tu parqueo de confianza">
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="f-logo">URL del logo</label>
+                            <input type="text" id="f-logo" maxlength="500" placeholder="https://…" oninput="previewLogo()">
+                        </div>
+                        <div class="logo-preview" id="logoPreview"><span>Sin logo</span></div>
+
+                        <div class="cfg-row2">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-color">Color primario</label>
+                                <div class="color-row">
+                                    <input type="color" id="f-color" value="#3b82f6">
+                                    <input type="text" id="f-colorHex" class="mac-input" maxlength="7" value="#3b82f6"
+                                           style="flex:1;font-family:'Courier New',monospace;" oninput="syncColorText()">
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-web">Sitio web</label>
+                                <input type="text" id="f-web" maxlength="200" placeholder="https://…">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card">
+                        <div class="cfg-card-header">
+                            <div class="cfg-icon"><i data-lucide="receipt"></i></div>
+                            <div>
+                                <p class="cfg-title">Datos fiscales</p>
+                                <p class="cfg-sub">Aparecen en facturas y documentos</p>
+                            </div>
+                        </div>
+
+                        <div class="cfg-row2">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-nit">NIT</label>
+                                <input type="text" id="f-nit" maxlength="50">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-nrc">NRC</label>
+                                <input type="text" id="f-nrc" maxlength="50">
+                            </div>
+                        </div>
+                        <div class="cfg-row2">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-giro">Giro / actividad</label>
+                                <input type="text" id="f-giro" maxlength="200">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-codact">Código actividad</label>
+                                <input type="text" id="f-codact" maxlength="10">
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label for="f-replegal">Representante legal</label>
+                            <input type="text" id="f-replegal" maxlength="200">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ═══ COLUMNA DERECHA ═══ -->
+                <div style="display:flex;flex-direction:column;gap:16px;">
+
+                    <div class="cfg-card">
+                        <div class="cfg-card-header">
+                            <div class="cfg-icon"><i data-lucide="map-pin"></i></div>
+                            <div>
+                                <p class="cfg-title">Ubicación y contacto</p>
+                                <p class="cfg-sub">Datos de la sede del parqueo</p>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="margin:0;">
+                            <label for="f-direccion">Dirección</label>
+                            <input type="text" id="f-direccion" maxlength="500">
+                        </div>
+                        <div class="cfg-row3">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-muni">Municipio</label>
+                                <input type="text" id="f-muni" maxlength="100">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-depto">Departamento</label>
+                                <input type="text" id="f-depto" maxlength="100">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-pais">País</label>
+                                <input type="text" id="f-pais" maxlength="50" value="El Salvador">
+                            </div>
+                        </div>
+                        <div class="cfg-row2">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-tel">Teléfono</label>
+                                <input type="text" id="f-tel" maxlength="50">
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-tel2">Teléfono 2</label>
+                                <input type="text" id="f-tel2" maxlength="50">
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin:0;">
+                            <label for="f-email">Email</label>
+                            <input type="email" id="f-email" maxlength="200">
+                        </div>
+                    </div>
+
+                    <div class="cfg-card">
+                        <div class="cfg-card-header">
+                            <div class="cfg-icon"><i data-lucide="palette"></i></div>
+                            <div>
+                                <p class="cfg-title">Apariencia y operación</p>
+                                <p class="cfg-sub">Tema del portal y capacidad del parqueo</p>
+                            </div>
+                        </div>
+
+                        <div class="cfg-row2">
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-tema">Tema del portal (default)</label>
+                                <select id="f-tema">
+                                    <option value="CLARO">☀️ Claro</option>
+                                    <option value="OSCURO">🌙 Oscuro</option>
+                                </select>
+                                <small style="font-size:11px;color:var(--text-tertiary);display:block;margin-top:4px;">
+                                    Aplica a quienes no eligieron tema manualmente
+                                </small>
+                            </div>
+                            <div class="form-group" style="margin:0;">
+                                <label for="f-espacios">Total de espacios</label>
+                                <input type="number" id="f-espacios" min="1" max="9999" step="1">
+                                <small style="font-size:11px;color:var(--text-tertiary);display:block;margin-top:4px;">
+                                    Lo usa el cálculo de espacios disponibles
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card" style="flex-direction:row;gap:10px;justify-content:flex-end;">
+                        <button class="btn btn-secondary" onclick="cargarConfig()"
+                                style="display:flex;align-items:center;gap:6px;">
+                            <i data-lucide="refresh-cw" style="width:15px;"></i> Descartar cambios
+                        </button>
+                        <button class="btn btn-primary" id="btnGuardar" onclick="guardarConfig()"
+                                style="display:flex;align-items:center;gap:6px;">
+                            <i data-lucide="save" style="width:15px;"></i> Guardar configuración
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const API = '/api/sitio';
+        let operador = null;
+        let configId = 0;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            operador = inicializarLayout();
+            if (!operador) return;
+
+            cargarConfigSitio();
+            actualizarReloj();
+            setInterval(actualizarReloj, 1000);
+            cargarConfig();
+            document.getElementById('f-color').addEventListener('input', e => {
+                document.getElementById('f-colorHex').value = e.target.value;
+            });
+            lucide.createIcons();
+        });
+
+        function actualizarReloj() {
+            const now = new Date();
+            document.getElementById('fechaActual').textContent =
+                now.toLocaleDateString('es-GT', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('horaActual').textContent =
+                now.toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        const val = id => document.getElementById(id).value.trim();
+        const set = (id, v) => document.getElementById(id).value = v ?? '';
+        const nul = v => v === '' ? null : v;
+
+        async function cargarConfig() {
+            try {
+                const res = await fetch(API);
+                const data = await res.json();
+                if (!data.exitoso) { mostrarToast('No se pudo cargar la configuración', 'error'); return; }
+
+                const c = data.data;
+                configId = c.id;
+                set('f-nombre', c.nombreComercial);   set('f-razon', c.razonSocial);
+                set('f-slogan', c.slogan);            set('f-logo', c.logoUrl);
+                set('f-web', c.sitioWeb);             set('f-nit', c.nit);
+                set('f-nrc', c.nrc);                  set('f-giro', c.giroActividad);
+                set('f-codact', c.codigoActividad);   set('f-replegal', c.representanteLegal);
+                set('f-direccion', c.direccion);      set('f-muni', c.municipio);
+                set('f-depto', c.departamento);       set('f-pais', c.pais || 'El Salvador');
+                set('f-tel', c.telefono);             set('f-tel2', c.telefono2);
+                set('f-email', c.email);              set('f-tema', c.temaUI || 'CLARO');
+                set('f-espacios', c.totalEspacios || '');
+                set('f-colorHex', c.colorPrimario || '#3b82f6');
+                document.getElementById('f-color').value = /^#[0-9a-fA-F]{6}$/.test(c.colorPrimario) ? c.colorPrimario : '#3b82f6';
+                previewLogo();
+            } catch {
+                mostrarToast('Error de conexión al cargar la configuración', 'error');
+            }
+        }
+
+        function previewLogo() {
+            const url = val('f-logo');
+            const box = document.getElementById('logoPreview');
+            box.innerHTML = url
+                ? `<img src="${url}" alt="logo" onerror="this.parentElement.innerHTML='<span>URL sin imagen válida</span>'">`
+                : '<span>Sin logo</span>';
+        }
+
+        function syncColorText() {
+            const hex = val('f-colorHex');
+            if (/^#[0-9a-fA-F]{6}$/.test(hex)) document.getElementById('f-color').value = hex;
+        }
+
+        async function guardarConfig() {
+            if (!configId) {
+                mostrarToast('La configuración no cargó — no se puede guardar. Recarga la página.', 'error');
+                return;
+            }
+            if (!val('f-nombre') || !val('f-razon')) {
+                mostrarToast('Nombre comercial y razón social son requeridos.', 'error');
+                return;
+            }
+            const espacios = parseInt(val('f-espacios'));
+            if (val('f-espacios') && (isNaN(espacios) || espacios < 1)) {
+                mostrarToast('Total de espacios debe ser un número mayor a 0.', 'error');
+                return;
+            }
+
+            const payload = {
+                id: configId,
+                nombreComercial: val('f-nombre'),
+                razonSocial: val('f-razon'),
+                slogan: nul(val('f-slogan')),
+                logoUrl: nul(val('f-logo')),
+                sitioWeb: nul(val('f-web')),
+                nit: nul(val('f-nit')),
+                nrc: nul(val('f-nrc')),
+                giroActividad: nul(val('f-giro')),
+                codigoActividad: nul(val('f-codact')),
+                representanteLegal: nul(val('f-replegal')),
+                direccion: nul(val('f-direccion')),
+                municipio: nul(val('f-muni')),
+                departamento: nul(val('f-depto')),
+                pais: val('f-pais') || 'El Salvador',
+                telefono: nul(val('f-tel')),
+                telefono2: nul(val('f-tel2')),
+                email: nul(val('f-email')),
+                colorPrimario: val('f-colorHex') || '#3b82f6',
+                temaUI: val('f-tema'),
+                totalEspacios: isNaN(espacios) ? null : espacios
+            };
+
+            const btn = document.getElementById('btnGuardar');
+            btn.disabled = true;
+            try {
+                const res = await fetch(API, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.exitoso) {
+                    mostrarToast('✓ Configuración guardada y aplicada', 'success');
+                    cargarConfigSitio(); // refresca sidebar/logo/tema al instante
+                } else {
+                    mostrarToast(data.mensaje || 'No se pudo guardar', 'error');
+                }
+            } catch {
+                mostrarToast('Error de conexión al guardar', 'error');
+            }
+            btn.disabled = false;
+        }
+    </script>
+</body>
+</html>

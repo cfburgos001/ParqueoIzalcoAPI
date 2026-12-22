@@ -38,6 +38,7 @@ builder.Services.AddSingleton<IMonitoreoService, MonitoreoService>();
 builder.Services.AddSingleton<IDescuentosService, DescuentosService>();
 builder.Services.AddSingleton<ITarjetasRecargablesService, TarjetasRecargablesService>();
 builder.Services.AddSingleton<IDispositivosService, DispositivosService>();
+builder.Services.AddSingleton<ICierresService, CierresService>();
 builder.Services.AddScoped<IAsistenciaService, AsistenciaService>();
 
 // ===== BUILD =====

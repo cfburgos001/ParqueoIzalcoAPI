@@ -23,6 +23,8 @@
         public string? SitioWeb { get; set; }
         /// <summary>Tema visual del portal: 'CLARO' | 'OSCURO' (default del sitio).</summary>
         public string TemaUI { get; set; } = "CLARO";
+        /// <summary>Espacios totales del parqueo (lo usa ObtenerEspaciosDisponibles).</summary>
+        public int TotalEspacios { get; set; }
     }
 
     public class ActualizarSitioRequest
@@ -48,5 +50,7 @@
         public string? SitioWeb { get; set; }
         /// <summary>'CLARO' | 'OSCURO' | null (null = conservar el actual).</summary>
         public string? TemaUI { get; set; }
+        /// <summary>Espacios totales del parqueo (null = conservar el actual).</summary>
+        public int? TotalEspacios { get; set; }
     }
 }
