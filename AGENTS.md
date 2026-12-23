@@ -239,9 +239,15 @@ return Ok(new ApiResponse<XxxResponse>
   la carga primero). `IOT_sp_ListarCierres` nuevo: historial de
   `IOT_AperturaCierre` con filtros desde/hasta/dispositivo y flag
   `TurnoAbierto` (apertura sin cierre posterior). `CierresController`:
-  `GET api/cierres` y `POST api/cierres/reporte-x` (el SP registra la
-  fila REPORTE_X — es auditoría). Páginas `configuracion.html` y
-  `cortes.html` (admin-only).
+  `GET api/cierres`, `POST api/cierres/reporte-x` (el SP registra la
+  fila REPORTE_X — es auditoría) y `POST api/cierres/cerrar` (sella el
+  turno abierto — misma firma `{idOperador, nombreOperador,
+  idDispositivo}`; el service llama `IOT_sp_RegistrarCierre`, mismo
+  resultset que `GenerarReporteX` → reusa `ReporteXItem`). Páginas
+  `configuracion.html` y `cortes.html` (admin-only); cortes muestra
+  resumen consolidado del filtro (suma solo filas CIERRE — REPORTE_X
+  duplicaría el periodo), modal de confirmación para el cierre y
+  `@media print` que imprime solo el modal del resumen.
 
 ## 5. Checklist para agregar una funcionalidad nueva
 

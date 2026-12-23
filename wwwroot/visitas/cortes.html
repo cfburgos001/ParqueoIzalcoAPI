@@ -99,6 +99,29 @@
         }
         .modal h3 { margin: 0 0 4px; font-size: 18px; color: var(--text-primary); display:flex; align-items:center; gap:8px; }
         .modal .modal-sub { font-size: 12px; color: var(--text-tertiary); margin-bottom: 12px; }
+
+        .resumen-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+        }
+
+        /* Impresión del Reporte X / Cierre: solo el contenido del modal */
+        @media print {
+            body * { visibility: hidden !important; }
+            #modalReporteX, #modalReporteX * { visibility: visible !important; }
+            #modalReporteX {
+                position: fixed; inset: 0;
+                display: flex !important;
+                background: none !important;
+            }
+            #modalReporteX .modal {
+                max-height: none; overflow: visible;
+                width: 100%; max-width: none;
+                border: none; box-shadow: none;
+            }
+            #modalReporteX .no-print { display: none !important; }
+        }
     </style>
 </head>
 <body data-page="cortes" data-seccion="Cortes de Caja">
@@ -179,7 +202,29 @@
                                 style="display:flex;align-items:center;justify-content:center;gap:6px;">
                             <i data-lucide="printer" style="width:15px;"></i> Reporte X
                         </button>
+                        <button class="btn btn-danger" onclick="confirmarCierre()" title="Cerrar el turno abierto (sella la caja)"
+                                style="display:flex;align-items:center;justify-content:center;gap:6px;">
+                            <i data-lucide="lock" style="width:15px;"></i> Cerrar
+                        </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- ═══ RESUMEN DEL FILTRO (cierre consolidado) ═══ -->
+            <div class="cortes-card" id="cardResumen" style="display:none;">
+                <div class="cortes-card-header">
+                    <div class="cortes-icon"><i data-lucide="sigma"></i></div>
+                    <div>
+                        <p class="cortes-title">Resumen del periodo</p>
+                        <p class="cortes-sub">Totales de los cierres en el filtro actual</p>
+                    </div>
+                </div>
+                <div class="resumen-strip">
+                    <div class="rx-kpi destacado"><div class="k">Cobrado tickets</div><div class="v" id="res-cobrado">—</div></div>
+                    <div class="rx-kpi"><div class="k">Recargas</div><div class="v" id="res-recargas">—</div></div>
+                    <div class="rx-kpi"><div class="k">Total en caja</div><div class="v" id="res-total">—</div></div>
+                    <div class="rx-kpi"><div class="k">Turnos cerrados</div><div class="v" id="res-cierres">—</div></div>
+                    <div class="rx-kpi"><div class="k">Turnos abiertos</div><div class="v" id="res-abiertos">—</div></div>
                 </div>
             </div>
 
@@ -214,16 +259,36 @@
         </main>
     </div>
 
-    <!-- MODAL REPORTE X -->
+    <!-- MODAL REPORTE X / CIERRE -->
     <div class="modal-overlay" id="modalReporteX" style="display:none;">
         <div class="modal">
-            <h3><i data-lucide="printer" style="width:18px;color:var(--brand-400);"></i> Reporte X — turno abierto</h3>
+            <h3><i data-lucide="printer" style="width:18px;color:var(--brand-400);"></i> <span id="rx-titulo">Reporte X — turno abierto</span></h3>
             <p class="modal-sub" id="rx-sub">—</p>
             <div class="rx-resumen" id="rx-resumen"></div>
             <label style="font-size:11px;color:var(--text-tertiary);display:block;margin-bottom:4px;">Vehículos dentro al momento del corte</label>
             <div class="rx-detalle" id="rx-detalle">—</div>
-            <div style="display:flex;gap:10px;margin-top:16px;">
+            <div style="display:flex;gap:10px;margin-top:16px;" class="no-print">
                 <button class="btn btn-secondary" onclick="cerrarModal('modalReporteX')" style="flex:1;">Cerrar</button>
+                <button class="btn btn-primary" onclick="window.print()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">
+                    <i data-lucide="printer" style="width:15px;"></i> Imprimir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR CIERRE -->
+    <div class="modal-overlay" id="modalConfirmCierre" style="display:none;">
+        <div class="modal" style="max-width:460px;">
+            <h3><i data-lucide="lock" style="width:18px;color:var(--danger-text);"></i> Cerrar turno</h3>
+            <p class="modal-sub" id="conf-sub">—</p>
+            <p style="font-size:13px;color:var(--text-secondary);margin:0 0 16px;">
+                Esto <strong>sella la caja</strong> del turno abierto en ese dispositivo y registra el CIERRE en el historial. Los montos se congelan tal como están ahora. ¿Continuar?
+            </p>
+            <div style="display:flex;gap:10px;">
+                <button class="btn btn-secondary" onclick="cerrarModal('modalConfirmCierre')" style="flex:1;">Cancelar</button>
+                <button class="btn btn-danger" id="btnConfirmCierre" onclick="ejecutarCierre()" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;">
+                    <i data-lucide="lock" style="width:15px;"></i> Sí, cerrar turno
+                </button>
             </div>
         </div>
     </div>
@@ -295,6 +360,7 @@
                 cierres = data.data || [];
                 document.getElementById('contadorCierres').textContent = `${cierres.length} registros`;
                 renderCierres();
+                renderResumen();
             } catch {
                 tbody.innerHTML = filaVacia(8, 'wifi-off', 'Error de conexión', 'Verifica que la API esté activa');
                 refrescarIconos(tbody);
@@ -330,7 +396,58 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        // ═════════ REPORTE X EN VIVO ═════════
+        // Totales consolidados del filtro (solo filas CIERRE cuentan dinero;
+        // REPORTE_X duplicaría el mismo periodo).
+        function renderResumen() {
+            const cierresReales = cierres.filter(c => c.tipoOperacion === 'CIERRE');
+            const card = document.getElementById('cardResumen');
+            if (cierres.length === 0) { card.style.display = 'none'; return; }
+
+            const cobrado = cierresReales.reduce((s, c) => s + (c.montoTotalCobrado || 0), 0);
+            const recargas = cierresReales.reduce((s, c) => s + (c.montoRecargas || 0), 0);
+            const abiertos = cierres.filter(c => c.turnoAbierto).length;
+
+            document.getElementById('res-cobrado').textContent = fmt$(cobrado);
+            document.getElementById('res-recargas').textContent = fmt$(recargas);
+            document.getElementById('res-total').textContent = fmt$(cobrado + recargas);
+            document.getElementById('res-cierres').textContent = cierresReales.length;
+            document.getElementById('res-abiertos').textContent = abiertos;
+            card.style.display = 'flex';
+        }
+
+        // ═════════ REPORTE X / CIERRE EN VIVO ═════════
+
+        // Llena el modal compartido con el resumen de una operación
+        // (REPORTE_X o CIERRE devuelven el mismo resultset).
+        function renderResumenOperacion(r, titulo, disp) {
+            document.getElementById('rx-titulo').textContent = titulo;
+            document.getElementById('rx-sub').textContent =
+                `${disp} · apertura ${r.fechaApertura ? fmtFecha(r.fechaApertura) : '—'} · generado ${fmtFecha(r.fechaOperacion)}`;
+
+            document.getElementById('rx-resumen').innerHTML = `
+                <div class="rx-kpi destacado"><div class="k">Cobrado tickets</div><div class="v">${fmt$(r.montoTotal)}</div></div>
+                <div class="rx-kpi"><div class="k">Tickets cobrados</div><div class="v">${r.cantidadVehiculos}</div></div>
+                <div class="rx-kpi"><div class="k">Vehículos dentro</div><div class="v">${r.vehiculosDentro}</div></div>
+                <div class="rx-kpi destacado"><div class="k">Recargas tarjeta</div><div class="v">${fmt$(r.montoRecargas)}</div></div>
+                <div class="rx-kpi"><div class="k">N° recargas</div><div class="v">${r.cantidadRecargas}</div></div>
+                <div class="rx-kpi"><div class="k">Efec. ${fmt$(r.montoRecargasEfectivo)} · Tjt. ${fmt$(r.montoRecargasTarjeta)}</div><div class="v" style="font-size:12px;">desglose recargas</div></div>
+                <div class="rx-kpi" style="grid-column:1/-1;"><div class="k">Total en caja (tickets + recargas)</div><div class="v">${fmt$((r.montoTotal || 0) + (r.montoRecargas || 0))}</div></div>`;
+
+            let detalle = 'Sin vehículos dentro.';
+            try {
+                const lista = JSON.parse(r.vehiculosDetalle || '[]');
+                if (lista.length) {
+                    detalle = lista.map(v =>
+                        `${(v.Placa || '').padEnd(12)} ${(v.TipoVehiculo || '').padEnd(3)} ${v.Pagado ? 'PAGADO' : 'dentro'}  ${fmt$(v.Monto)}`
+                    ).join('\n');
+                }
+            } catch { detalle = r.vehiculosDetalle || '—'; }
+            document.getElementById('rx-detalle').textContent = detalle;
+
+            document.getElementById('modalReporteX').style.display = 'flex';
+            if (window.lucide) lucide.createIcons();
+        }
+
         async function mostrarReporteX() {
             const disp = document.getElementById('f-dispositivo').value;
             if (!disp) {
@@ -352,37 +469,54 @@
                     mostrarToast(data.mensaje || data.data?.mensaje || 'No hay turno abierto en ese dispositivo', 'error');
                     return;
                 }
-
-                const r = data.data;
-                document.getElementById('rx-sub').textContent =
-                    `${disp} · apertura ${r.fechaApertura ? fmtFecha(r.fechaApertura) : '—'} · generado ${fmtFecha(r.fechaOperacion)}`;
-
-                document.getElementById('rx-resumen').innerHTML = `
-                    <div class="rx-kpi destacado"><div class="k">Cobrado tickets</div><div class="v">${fmt$(r.montoTotal)}</div></div>
-                    <div class="rx-kpi"><div class="k">Tickets cobrados</div><div class="v">${r.cantidadVehiculos}</div></div>
-                    <div class="rx-kpi"><div class="k">Vehículos dentro</div><div class="v">${r.vehiculosDentro}</div></div>
-                    <div class="rx-kpi destacado"><div class="k">Recargas tarjeta</div><div class="v">${fmt$(r.montoRecargas)}</div></div>
-                    <div class="rx-kpi"><div class="k">N° recargas</div><div class="v">${r.cantidadRecargas}</div></div>
-                    <div class="rx-kpi"><div class="k">Efec. ${fmt$(r.montoRecargasEfectivo)} · Tjt. ${fmt$(r.montoRecargasTarjeta)}</div><div class="v" style="font-size:12px;">desglose recargas</div></div>
-                    <div class="rx-kpi" style="grid-column:1/-1;"><div class="k">Total en caja (tickets + recargas)</div><div class="v">${fmt$((r.montoTotal || 0) + (r.montoRecargas || 0))}</div></div>`;
-
-                let detalle = 'Sin vehículos dentro.';
-                try {
-                    const lista = JSON.parse(r.vehiculosDetalle || '[]');
-                    if (lista.length) {
-                        detalle = lista.map(v =>
-                            `${(v.Placa || '').padEnd(12)} ${(v.TipoVehiculo || '').padEnd(3)} ${v.Pagado ? 'PAGADO' : 'dentro'}  ${fmt$(v.Monto)}`
-                        ).join('\n');
-                    }
-                } catch { detalle = r.vehiculosDetalle || '—'; }
-                document.getElementById('rx-detalle').textContent = detalle;
-
-                document.getElementById('modalReporteX').style.display = 'flex';
-                if (window.lucide) lucide.createIcons();
+                renderResumenOperacion(data.data, 'Reporte X — turno abierto', disp);
                 cargarCierres(); // el SP registra el REPORTE_X — refresca historial
             } catch {
                 mostrarToast('Error de conexión al generar el reporte', 'error');
             }
+        }
+
+        // ═════════ CIERRE DE TURNO ═════════
+        function confirmarCierre() {
+            const disp = document.getElementById('f-dispositivo').value;
+            if (!disp) {
+                mostrarToast('Selecciona el dispositivo cuyo turno quieres cerrar.', 'info');
+                return;
+            }
+            document.getElementById('conf-sub').textContent =
+                `Dispositivo: ${disp} · operador: ${operador.nombreCompleto}`;
+            document.getElementById('modalConfirmCierre').style.display = 'flex';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        async function ejecutarCierre() {
+            const disp = document.getElementById('f-dispositivo').value;
+            const btn = document.getElementById('btnConfirmCierre');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_CIERRES}/cerrar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        idOperador: operador.id ?? operador.Id ?? operador.idOperador ?? 0,
+                        nombreOperador: operador.nombreCompleto,
+                        idDispositivo: disp
+                    })
+                });
+                const data = await res.json();
+                cerrarModal('modalConfirmCierre');
+                if (!res.ok || !data.exitoso) {
+                    mostrarToast(data.mensaje || data.data?.mensaje || 'No hay turno abierto en ese dispositivo', 'error');
+                    return;
+                }
+                mostrarToast('✓ Turno cerrado correctamente', 'success');
+                renderResumenOperacion(data.data, 'CIERRE — turno sellado', disp);
+                cargarCierres();
+            } catch {
+                cerrarModal('modalConfirmCierre');
+                mostrarToast('Error de conexión al cerrar el turno', 'error');
+            }
+            btn.disabled = false;
         }
     </script>
 </body>

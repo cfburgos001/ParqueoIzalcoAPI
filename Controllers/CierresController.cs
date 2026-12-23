@@ -102,5 +102,58 @@ namespace ParqueoIzalcoAPI.Controllers
                 });
             }
         }
+
+        /// <summary>
+        /// Registra el CIERRE del turno abierto de un dispositivo.
+        /// Operación que sella la caja — el frontend pide confirmación.
+        /// </summary>
+        [HttpPost("cerrar")]
+        [ProducesResponseType(typeof(ApiResponse<ReporteXItem>), 200)]
+        public async Task<IActionResult> RegistrarCierre([FromBody] ReporteXRequest request)
+        {
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.IdDispositivo))
+                {
+                    return BadRequest(new ApiResponse<ReporteXItem>
+                    {
+                        Exitoso = false,
+                        Mensaje = "El dispositivo es requerido"
+                    });
+                }
+
+                _logger.LogInformation("Registrando CIERRE - Dispositivo: {Dispositivo}, Operador: {Operador}",
+                    request.IdDispositivo, request.NombreOperador);
+
+                var resultado = await _cierresService.RegistrarCierreAsync(
+                    request.IdOperador, request.NombreOperador ?? "Portal", request.IdDispositivo);
+
+                if (!resultado.Exitoso)
+                {
+                    return BadRequest(new ApiResponse<ReporteXItem>
+                    {
+                        Exitoso = false,
+                        Mensaje = resultado.Mensaje,
+                        Data = resultado
+                    });
+                }
+
+                return Ok(new ApiResponse<ReporteXItem>
+                {
+                    Exitoso = true,
+                    Mensaje = resultado.Mensaje,
+                    Data = resultado
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al registrar cierre");
+                return StatusCode(500, new ApiResponse<ReporteXItem>
+                {
+                    Exitoso = false,
+                    Mensaje = $"Error: {ex.Message}"
+                });
+            }
+        }
     }
 }

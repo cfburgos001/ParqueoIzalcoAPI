@@ -8,6 +8,7 @@ namespace ParqueoIzalcoAPI.Services
     {
         Task<List<CierreItem>> ListarCierresAsync(DateTime? desde, DateTime? hasta, string? idDispositivo);
         Task<ReporteXItem> GenerarReporteXAsync(int idOperador, string nombreOperador, string idDispositivo);
+        Task<ReporteXItem> RegistrarCierreAsync(int idOperador, string nombreOperador, string idDispositivo);
     }
 
     public class CierresService : ICierresService
@@ -74,6 +75,27 @@ namespace ParqueoIzalcoAPI.Services
         /// </summary>
         public async Task<ReporteXItem> GenerarReporteXAsync(int idOperador, string nombreOperador, string idDispositivo)
         {
+            return await EjecutarResumenTurnoAsync(
+                "IOT_sp_GenerarReporteX", idOperador, nombreOperador, idDispositivo);
+        }
+
+        /// <summary>
+        /// Registra el CIERRE del turno abierto de un dispositivo
+        /// (inserta la fila CIERRE que sella el turno).
+        /// </summary>
+        public async Task<ReporteXItem> RegistrarCierreAsync(int idOperador, string nombreOperador, string idDispositivo)
+        {
+            return await EjecutarResumenTurnoAsync(
+                "IOT_sp_RegistrarCierre", idOperador, nombreOperador, idDispositivo);
+        }
+
+        /// <summary>
+        /// Ejecuta un SP de resumen de turno (GenerarReporteX o RegistrarCierre —
+        /// ambos devuelven el mismo resultset Exitoso/Mensaje/totales).
+        /// </summary>
+        private async Task<ReporteXItem> EjecutarResumenTurnoAsync(
+            string nombreSp, int idOperador, string nombreOperador, string idDispositivo)
+        {
             try
             {
                 var parameters = new SqlParameter[]
@@ -84,7 +106,7 @@ namespace ParqueoIzalcoAPI.Services
                 };
 
                 var dt = await _db.ExecuteQueryAsync(
-                    "EXEC IOT_sp_GenerarReporteX @IdOperador, @NombreOperador, @IdDispositivo", parameters);
+                    $"EXEC {nombreSp} @IdOperador, @NombreOperador, @IdDispositivo", parameters);
 
                 if (dt.Rows.Count == 0)
                 {
@@ -111,7 +133,7 @@ namespace ParqueoIzalcoAPI.Services
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al generar reporte X - {Dispositivo}", idDispositivo);
+                _logger.LogError(ex, "Error en {SP} - {Dispositivo}", nombreSp, idDispositivo);
                 return new ReporteXItem { Exitoso = false, Mensaje = $"Error: {ex.Message}" };
             }
         }
